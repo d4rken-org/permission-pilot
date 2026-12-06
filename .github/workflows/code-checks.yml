@@ -28,7 +28,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup project and build environment
-        uses: ./.github/actions/common-setup
+        uses: d4rken-org/.github/actions/android-setup@76913f2f622f7c0f2e6fc020ee9aaf455753b29b
 
       - name: Check for fatal lint issues
         run: ./gradlew lintVital${{ matrix.flavor }}${{ matrix.variant }}
@@ -48,7 +48,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup project and build environment
-        uses: ./.github/actions/common-setup
+        uses: d4rken-org/.github/actions/android-setup@76913f2f622f7c0f2e6fc020ee9aaf455753b29b
 
       - name: Build modules
         run: ./gradlew ${{ matrix.module }}:assemble${{ matrix.flavor }}${{ matrix.variant }}
@@ -67,25 +67,166 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup project and build environment
-        uses: ./.github/actions/common-setup
+        uses: d4rken-org/.github/actions/android-setup@76913f2f622f7c0f2e6fc020ee9aaf455753b29b
 
-      - name: Restore Robolectric android-all jars
-        uses: ./.github/actions/robolectric-jars
-        with:
-          mode: restore
-          group: app
-          instance: ${{ matrix.flavor }}
+      - name: Snapshot dependency caches (temporary)
+        continue-on-error: true
+        run: |
+          set +e
+          snap="$RUNNER_TEMP/dep-snapshot"
+          mkdir -p "$snap"
+          snapshot() {
+            if [ -d "$2" ]; then
+              find "$2" -type f 2>/dev/null | LC_ALL=C sort > "$snap/$1-before.txt"
+            else
+              : > "$snap/$1-before.txt"
+              touch "$snap/$1-before.absent"
+            fi
+            echo "$1: $(wc -l < "$snap/$1-before.txt") files at start$([ -f "$snap/$1-before.absent" ] && echo ' (absent)')"
+          }
+          snapshot gradle "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1"
+          snapshot robolectric "$HOME/.m2/repository/org/robolectric"
+          exit 0
 
       - name: Test modules
-        run: ./gradlew ${{ matrix.flavor }}${{ matrix.variant }}UnitTest
+        id: test
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/robolectric-logging.gradle" <<'EOF'
+          allprojects {
+              tasks.withType(Test).configureEach {
+                  systemProperty 'robolectric.logging.enabled', 'true'
+              }
+          }
+          EOF
+          ./gradlew --info --init-script "$RUNNER_TEMP/robolectric-logging.gradle" ${{ matrix.flavor }}${{ matrix.variant }}UnitTest 2>&1 | tee "$RUNNER_TEMP/unit-test-info.log"
 
-      - name: Save new Robolectric android-all jars
+      - name: Report dependency downloads (temporary)
         if: always()
-        uses: ./.github/actions/robolectric-jars
-        with:
-          mode: save
-          group: app
-          instance: ${{ matrix.flavor }}
+        continue-on-error: true
+        env:
+          FLAVOR: ${{ matrix.flavor }}
+          TEST_OUTCOME: ${{ steps.test.outcome }}
+          CENTRAL_URL_RE: 'https?://(repo\.maven\.apache\.org|repo1\.maven\.org)/[^]) "''<>]*'
+          MIRROR_URL_RE: 'https?://maven-central\.storage-download\.googleapis\.com/[^]) "''<>]*'
+        run: |
+          set +e +o pipefail
+          snap="$RUNNER_TEMP/dep-snapshot"
+          log="$RUNNER_TEMP/unit-test-info.log"
+          summary="$RUNNER_TEMP/dep-report.md"
+          gradle_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          mkdir -p "$snap"
+
+          {
+            echo "### Dependency downloads: $FLAVOR"
+            echo
+            echo "New files and URLs observed in Gradle --info and Robolectric logs during the test step, not a complete count of HTTP requests."
+            echo
+          } > "$summary"
+
+          # Prints a count and list to the job log and to the summary; an empty file argument means unavailable.
+          report_list() {
+            local label=$1 list=$2 n
+            if [ -z "$list" ] || [ ! -f "$list" ]; then
+              echo "$label: unavailable"
+              echo "- $label: unavailable" >> "$summary"
+              return 0
+            fi
+            n=$(wc -l < "$list")
+            echo "$label: $n"
+            sed 's/^/  /' "$list"
+            echo "- $label: $n" >> "$summary"
+            if [ "$n" -gt 0 ]; then
+              {
+                echo
+                echo "<details><summary>$label ($n)</summary>"
+                echo
+                echo '```'
+                head -n 500 "$list"
+                if [ "$n" -gt 500 ]; then
+                  echo "... $((n - 500)) more in the job log"
+                fi
+                echo '```'
+                echo
+                echo "</details>"
+                echo
+              } >> "$summary"
+            fi
+          }
+
+          # New files under a directory since the snapshot; unavailable without a snapshot or a test run.
+          new_files() {
+            local name=$1 dir=$2 label=$3 state=""
+            local before="$snap/$name-before.txt" after="$snap/$name-after.txt"
+            if [ ! -f "$before" ] || [ ! -f "$log" ]; then
+              report_list "$label" ""
+              return 0
+            fi
+            [ -f "$snap/$name-before.absent" ] && state=" (absent at start)"
+            if [ -d "$dir" ]; then
+              find "$dir" -type f 2>/dev/null | LC_ALL=C sort > "$after"
+            else
+              : > "$after"
+              state="$state (absent at end)"
+            fi
+            LC_ALL=C comm -13 "$before" "$after" > "$snap/$name-new.txt"
+            report_list "$label$state" "$snap/$name-new.txt"
+          }
+
+          sources=()
+          [ -f "$log" ] && sources+=("$log")
+          while IFS= read -r f; do
+            sources+=("$f")
+          done < <(find app/build/test-results -type f -name '*.xml' 2>/dev/null)
+
+          # Distinct URLs matching $1, optionally only from lines containing the fixed string $2.
+          urls() {
+            [ "${#sources[@]}" -gt 0 ] || return 0
+            if [ -n "${2:-}" ]; then
+              grep -hF -- "$2" "${sources[@]}" 2>/dev/null | grep -oE -- "$1"
+            else
+              grep -ohE -- "$1" "${sources[@]}" 2>/dev/null
+            fi | LC_ALL=C sort -u
+          }
+
+          echo "=== Dependency downloads: $FLAVOR ==="
+          mirror_script="$gradle_home/init.d/d4rken-org-android-setup-maven-mirror.gradle"
+          if [ -f "$mirror_script" ]; then
+            mirror_state="present"
+          else
+            mirror_state="missing"
+          fi
+          echo "Mirror init script $mirror_script: $mirror_state"
+          echo "- Mirror init script: $mirror_state" >> "$summary"
+          echo "Test step outcome: $TEST_OUTCOME"
+          echo "- Test step outcome: $TEST_OUTCOME" >> "$summary"
+
+          new_files gradle "$gradle_home/caches/modules-2/files-2.1" "New files under files-2.1"
+          new_files robolectric "$HOME/.m2/repository/org/robolectric" "New files under ~/.m2/repository/org/robolectric"
+
+          if [ -f "$log" ]; then
+            urls "$CENTRAL_URL_RE" > "$snap/central-urls.txt"
+            report_list "Maven Central URLs observed" "$snap/central-urls.txt"
+            for marker in "Downloading " "Resource missing" "Transferring "; do
+              n=$(urls "$CENTRAL_URL_RE" "$marker" | wc -l)
+              echo "Maven Central URLs on lines containing '$marker': $n"
+              echo "- Maven Central URLs on lines containing \`$marker\`: $n" >> "$summary"
+            done
+            n=$(urls "$MIRROR_URL_RE" | wc -l)
+            echo "Mirror URLs observed: $n"
+            echo "- Mirror URLs observed (maven-central.storage-download.googleapis.com): $n" >> "$summary"
+          else
+            report_list "Maven Central URLs observed" ""
+            for marker in "Downloading " "Resource missing" "Transferring "; do
+              echo "Maven Central URLs on lines containing '$marker': unavailable"
+              echo "- Maven Central URLs on lines containing \`$marker\`: unavailable" >> "$summary"
+            done
+            echo "Mirror URLs observed: unavailable"
+            echo "- Mirror URLs observed (maven-central.storage-download.googleapis.com): unavailable" >> "$summary"
+          fi
+
+          cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+          exit 0
 
   check-fastlane-metadata:
     name: Fastlane metadata
