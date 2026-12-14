@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upgrade_foss_preamble">Permission Pilot رایگان و متن‌باز است. حمایت شما به حفظ این وضعیت کمک می‌کند.</string>
+    <string name="upgrade_foss_sponsor_action">حامی شوید</string>
+    <string name="upgrade_foss_sponsor_subtitle">باز کردن GitHub Sponsors</string>
+    <string name="upgrade_foss_sponsor_returned_early">لطفاً کمی وقت بگذارید و صفحه حامیان را بررسی کنید!</string>
+    <string name="upgrade_screen_status_free_title">نسخه رایگان</string>
+    <string name="upgrade_screen_status_free_body">شما از نسخه رایگان و متن‌باز استفاده می‌کنید. از توسعه حمایت کنید تا ویژگی‌های Pro باز شود.</string>
+    <string name="upgrade_screen_status_free_action">حامی شوید</string>
+    <string name="upgrade_screen_status_upgraded_title">از حمایت شما سپاسگزاریم!</string>
+    <string name="upgrade_screen_status_upgraded_body">همه ویژگی‌های Pro را باز کرده‌اید. حمایت شما Permission Pilot را رایگان و متن‌باز نگه می‌دارد.</string>
+    <string name="upgrade_screen_supporter_since">حامی از %1$s</string>
+    <string name="upgrade_screen_recurring_title">حمایت مجدد</string>
+    <string name="upgrade_screen_recurring_body">Permission Pilot به‌صورت متن‌باز توسعه می‌یابد. برای کمک به تداوم آن، حمایت دوره‌ای را در نظر بگیرید.</string>
+    <string name="upgrade_screen_recurring_action">باز کردن GitHub Sponsors</string>
+    <string name="upgrade_screen_title">حمایت از Permission Pilot</string>
+    <string name="upgrade_screen_why_title">مزایای ارتقا</string>
+    <string name="upgrade_screen_how_title">چگونه کمک کنیم</string>
+    <string name="upgrade_screen_how_body">حامی شوید و از توسعه حمایت کنید! دکمه زیر را بزنید تا همه ویژگی‌های اضافی فعال شود و پروفایل GitHub Sponsors من باز شود.</string>
+    <string name="upgrade_screen_thanks_toast">از حمایت شما از توسعه متن‌باز سپاسگزاریم \u2764\ufe0f</string>
+</resources>
