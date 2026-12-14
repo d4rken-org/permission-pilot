@@ -1,24 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="upgrade_foss_preamble">Permission Pilot est gratuit et open source. Votre soutien aide à le maintenir ainsi.</string>
-    <string name="upgrade_foss_sponsor_action">Devenir sponsor</string>
+    <string name="upgrade_foss_preamble">Permission Pilot est gratuite et à code source ouvert. Votre soutien contribue à ce qu’elle le reste.</string>
+    <string name="upgrade_foss_sponsor_action">Devenir mécène</string>
     <string name="upgrade_foss_sponsor_subtitle">Ouvre GitHub Sponsors</string>
-    <string name="upgrade_foss_sponsor_returned_early">Prenez un moment pour consulter la page des sponsors !</string>
-    <!-- Free status -->
+    <string name="upgrade_foss_sponsor_returned_early">Prenez un moment pour consulter la page de soutien au développement.</string>
     <string name="upgrade_screen_status_free_title">Version gratuite</string>
-    <string name="upgrade_screen_status_free_body">Vous utilisez la version libre et open-source. Soutenez le développement pour débloquer les fonctionnalités Pro.</string>
-    <string name="upgrade_screen_status_free_action">Devenir sponsor</string>
-    <!-- Supporter status -->
-    <string name="upgrade_screen_status_upgraded_title">Merci pour votre soutien !</string>
-    <string name="upgrade_screen_status_upgraded_body">Vous avez déverrouillé toutes les fonctionnalités Pro. Votre soutien maintient Permission Pilot gratuit et open-source.</string>
-    <string name="upgrade_screen_supporter_since">Soutien depuis %1$s</string>
-    <string name="upgrade_screen_recurring_title">Soutenir à nouveau</string>
-    <string name="upgrade_screen_recurring_body">Permission Pilot est développé en open source. Envisagez un parrainage récurrent pour aider à le maintenir.</string>
+    <string name="upgrade_screen_status_free_body">Vous utilisez la version gratuite à code source ouvert. Soutenez le développement pour débloquer les fonctions Pro.</string>
+    <string name="upgrade_screen_status_free_action">Devenir mécène</string>
+    <string name="upgrade_screen_status_upgraded_title">Merci de votre soutien.</string>
+    <string name="upgrade_screen_status_upgraded_body">Vous avez débloqué toutes les fonctions Pro. Votre soutien permet à Permission Pilot de rester gratuite et à code source ouvert.</string>
+    <string name="upgrade_screen_supporter_since">Vous soutenez Permission Pilot depuis %1$s</string>
+    <string name="upgrade_screen_recurring_title">Soutenir de nouveau</string>
+    <string name="upgrade_screen_recurring_body">Le développement de Permission Pilot se fait à code source ouvert. Envisagez un soutien financier régulier pour contribuer à sa poursuite.</string>
     <string name="upgrade_screen_recurring_action">Ouvrir GitHub Sponsors</string>
-    <!-- Support pitch -->
     <string name="upgrade_screen_title">Soutenir Permission Pilot</string>
-    <string name="upgrade_screen_why_title">Avantages de la mise à niveau</string>
+    <string name="upgrade_screen_why_title">Avantages du soutien</string>
     <string name="upgrade_screen_how_title">Comment aider</string>
     <string name="upgrade_screen_how_body">Devenez mécène et soutenez le développement. Touchez le bouton ci-dessous pour activer toutes les fonctions supplémentaires et ouvrir mon profil GitHub Sponsors.</string>
-    <string name="upgrade_screen_thanks_toast">Merci de soutenir le développement des logiciels libres ❤️</string>
+    <string name="upgrade_screen_thanks_toast">Merci de soutenir le développement à code source ouvert ❤️</string>
 </resources>
