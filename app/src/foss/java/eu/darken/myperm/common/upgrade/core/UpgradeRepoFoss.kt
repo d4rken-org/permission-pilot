@@ -44,19 +44,21 @@ class UpgradeRepoFoss @Inject constructor(
 
     override val upgradeInfo: Flow<UpgradeRepo.Info> = refreshTrigger
         .flatMapLatest {
-            // strictFlow, not flow: the default read path swallows IOException into empty
-            // preferences, which reads as "no record" and would revoke the entitlement through the
-            // SUCCESS path below, never reaching the catch.
-            fossCache.upgrade.strictFlow
-                .map { data ->
-                    if (data == null) {
-                        Info()
-                    } else {
-                        Info(
+            // A strict read: the default read path swallows IOException into empty preferences,
+            // which reads as "no record" and would revoke the entitlement through the SUCCESS path
+            // below, never reaching the catch.
+            fossCache.upgradeRecord
+                .map { record ->
+                    val data = record.upgrade
+                    when {
+                        data != null -> Info(
                             isPro = true,
                             upgradedAt = data.upgradedAt,
                             upgradeReason = data.reason,
                         )
+                        // A stored record that no longer decodes is still the unlock.
+                        record.isStored -> Info(isPro = true)
+                        else -> Info()
                     }
                 }
                 // Same coroutine as the throw below, so the ordering is guaranteed. Only
@@ -113,13 +115,13 @@ class UpgradeRepoFoss @Inject constructor(
      *
      * Caveat from the kotlinx `createValue` default `fallbackToDefault = true`: a stored record that
      * fails to decode reads as null and therefore counts as ABSENT to this transaction, i.e. it gets
-     * replaced. That matches the pre-existing read behaviour — such a record already presents the
-     * user as free — and re-creating it on the next successful sponsor visit is the recovery path.
+     * replaced if this runs. The read side keeps such a record as the unlock, so the sponsor-return
+     * path normally doesn't reach this for it.
      *
-     * The three failure modes therefore land differently: decode failures fall back to absent by
-     * design (the flag above), transient IO read failures surface as error [Info]s through the
-     * store's strict read path, and a corrupt store FILE is replaced with empty preferences by
-     * [FossCache]'s corruption handler — the record is lost and recreated on the next sponsor visit.
+     * The three failure modes therefore land differently: decode failures still unlock on the read
+     * side, transient IO read failures surface as error [Info]s through the store's strict read
+     * path, and a corrupt store FILE is replaced with empty preferences by [FossCache]'s corruption
+     * handler — the record is lost and recreated on the next sponsor visit.
      *
      * @return true if a new record was created, false if an existing record was kept.
      */

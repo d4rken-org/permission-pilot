@@ -20,6 +20,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -113,6 +114,36 @@ class UpgradeRepoFossTest : BaseTest() {
                     // The UI must be able to render this: an unsettled error is an endless spinner.
                     isSettled shouldBe true
                 }
+            }
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test fun `a stored record that no longer decodes is still the unlock`(): Unit = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val garbage = mutablePreferencesOf(stringPreferencesKey("foss.upgrade") to "{not json")
+            val repo = createRepo(scope, createCache(flowOf(garbage)))
+
+            withTimeout(10_000) {
+                repo.upgradeInfo.first().apply {
+                    isPro shouldBe true
+                    error shouldBe null
+                }
+            }
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test fun `no stored record is free`(): Unit = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val repo = createRepo(scope, createCache(flowOf(emptyPreferences())))
+
+            withTimeout(10_000) {
+                repo.upgradeInfo.first().isPro shouldBe false
             }
         } finally {
             scope.cancel()

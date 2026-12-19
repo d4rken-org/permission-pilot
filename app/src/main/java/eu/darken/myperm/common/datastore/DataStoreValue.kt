@@ -53,8 +53,11 @@ class DataStoreValue<T>(
      * deserialize remains by-design absent rather than an error here.
      */
     val strictFlow: Flow<T> = dataStore.data
-        .map { prefs -> reader(prefs[key]) }
+        .map { prefs -> read(prefs) }
         .distinctUntilChanged()
+
+    /** Decodes this value from an already-read [prefs] snapshot. */
+    fun read(prefs: Preferences): T = reader(prefs[key])
 
     suspend fun value(): T = flow.first()
 
