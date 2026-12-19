@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import eu.darken.myperm.apps.core.AppRepo
 import eu.darken.myperm.common.navigation.Nav
+import eu.darken.myperm.common.navigation.NavEvent
 import eu.darken.myperm.common.upgrade.UpgradeRepo
 import eu.darken.myperm.export.core.ExportEngine
 import eu.darken.myperm.export.core.ExportFormat
@@ -15,6 +16,7 @@ import eu.darken.myperm.permissions.core.Permission
 import eu.darken.myperm.permissions.core.PermissionRepo
 import eu.darken.myperm.permissions.core.container.BasePermission
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -22,6 +24,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
@@ -96,6 +99,56 @@ class ExportViewModelTest : BaseTest() {
         return perms.captured to config.captured
     }
 
+    // --- format across the file picker -----------------------------------------------------------
+
+    @Test
+    fun `a free user's suggested file name uses the format that gets written`() = runTest(testDispatcher) {
+        upgradeInfo.value = info(isPro = false)
+        val vm = createVM()
+        vm.updatePermConfig { it.copy(format = ExportFormat.JSON) }
+        advanceUntilIdle()
+
+        val event = async { vm.events.first() }
+        vm.startExport()
+
+        event.await() shouldBe ExportViewModel.Event.LaunchSaf("permission-pilot-export.md")
+    }
+
+    @Test
+    fun `Pro ending while the picker is open writes nothing into the Pro-format file`() = runTest(testDispatcher) {
+        upgradeInfo.value = info(isPro = true)
+        val vm = createVM()
+        vm.updatePermConfig { it.copy(format = ExportFormat.JSON) }
+        advanceUntilIdle()
+        vm.startExport()
+
+        upgradeInfo.value = info(isPro = false)
+        val navEvent = async { vm.navEvents.first() }
+        vm.onSafResult(uri)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { exportEngine.exportPermissions(any(), any()) }
+        coVerify(exactly = 0) { exportWriter.write(any(), any()) }
+        navEvent.await().shouldBeInstanceOf<NavEvent.GoTo>().destination shouldBe Nav.Main.Upgrade()
+    }
+
+    @Test
+    fun `Pro arriving while the picker is open keeps the Markdown the file was named for`() = runTest(testDispatcher) {
+        upgradeInfo.value = info(isPro = false)
+        val vm = createVM()
+        vm.updatePermConfig { it.copy(format = ExportFormat.JSON) }
+        advanceUntilIdle()
+        vm.startExport()
+
+        upgradeInfo.value = info(isPro = true)
+        vm.onSafResult(uri)
+        advanceUntilIdle()
+
+        val (exported, config) = exportedPermissions()
+        exported.size shouldBe 10
+        config.format shouldBe ExportFormat.MARKDOWN
+    }
+
     // --- export execution gate ------------------------------------------------------------------
 
     @Test
@@ -114,7 +167,6 @@ class ExportViewModelTest : BaseTest() {
 
     @Test
     fun `an unsettled state the repo reports as not Pro exports the free version`() = runTest(testDispatcher) {
-        // Grace for an install with Pro history is already part of isPro.
         upgradeInfo.value = info(isPro = false, isSettled = false)
         val vm = createVM()
         vm.updatePermConfig { it.copy(format = ExportFormat.JSON) }
@@ -177,11 +229,11 @@ class ExportViewModelTest : BaseTest() {
         advanceUntilIdle()
 
         verify { exportEngine.previewPermissions(match { it.size == 10 }, any()) }
-        val optimistic = states.last()!!
-        optimistic.isPro shouldBe true
-        optimistic.effectiveItemCount shouldBe 10
-        optimistic.isFreeLimited shouldBe false
-        optimistic.permConfig!!.format shouldBe ExportFormat.JSON
+        val unlocked = states.last()!!
+        unlocked.isPro shouldBe true
+        unlocked.effectiveItemCount shouldBe 10
+        unlocked.isFreeLimited shouldBe false
+        unlocked.permConfig!!.format shouldBe ExportFormat.JSON
 
         upgradeInfo.value = info(isPro = false, isSettled = true)
         advanceUntilIdle()

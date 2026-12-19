@@ -117,9 +117,8 @@ class ExportViewModel @Inject constructor(
         permissionRepo.state,
         appConfig,
         permConfig,
-        // [isPro] is a reactive input, not a one-shot `.value` read: the initial presentation is
-        // optimistic (unlocked while billing is unsettled), so when billing settles free afterwards
-        // the state has to re-lock instead of keeping the unlocked UI.
+        // [isPro] is a reactive input, not a one-shot `.value` read: the presentation has to
+        // follow the Pro answer as it arrives or changes.
         combine(exportResult, preview, isPreviewLoading, isPro) { r, p, l, pro ->
             PresentationSlice(r, p, l, pro)
         },
@@ -271,9 +270,11 @@ class ExportViewModel @Inject constructor(
 
     fun startExport() {
         val format = when (mode) {
-            is ExportMode.Apps -> appConfig.value.format
-            is ExportMode.Permissions -> permConfig.value.format
+            is ExportMode.Apps -> enforceFreemium(appConfig.value, isPro.value).format
+            is ExportMode.Permissions -> enforceFreemium(permConfig.value, isPro.value).format
         }
+        // The file is named for this format, so the write has to stick to it.
+        handle[KEY_REQUESTED_FORMAT] = format.name
         val fileName = "permission-pilot-export.${format.extension}"
         events.tryEmit(Event.LaunchSaf(fileName))
     }
@@ -308,6 +309,15 @@ class ExportViewModel @Inject constructor(
         val allPerms = permissionRepo.permissions.first()
         // Execution gate at the file-write boundary.
         val pro = upgradeRepo.hasProAccess()
+        val requested = handle.get<String>(KEY_REQUESTED_FORMAT)
+            ?.let { name -> ExportFormat.entries.firstOrNull { it.name == name } }
+        if (!pro && requested != null && requested != ExportFormat.MARKDOWN) {
+            // Pro ended while the file picker was open: the file is named for a Pro format.
+            log(TAG, WARN) { "Export aborted: $requested needs Pro" }
+            exportResult.value = null
+            navTo(Nav.Main.Upgrade())
+            return@launch
+        }
 
         val result = when (val m = mode) {
             is ExportMode.Apps -> {
@@ -315,6 +325,7 @@ class ExportViewModel @Inject constructor(
                     if (!pro) it.take(FREE_EXPORT_LIMIT) else it
                 }
                 val cfg = enforceFreemium(appConfig.value, pro)
+                    .let { if (requested != null) it.copy(format = requested) else it }
                 exportEngine.exportApps(apps, allPerms, cfg)
             }
 
@@ -323,6 +334,7 @@ class ExportViewModel @Inject constructor(
                     if (!pro) it.take(FREE_EXPORT_LIMIT) else it
                 }
                 val cfg = enforceFreemium(permConfig.value, pro)
+                    .let { if (requested != null) it.copy(format = requested) else it }
                 exportEngine.exportPermissions(perms, cfg)
             }
         }
@@ -398,6 +410,7 @@ class ExportViewModel @Inject constructor(
         private const val FREE_EXPORT_LIMIT = 5
         private const val KEY_MODE = "export_mode"
         private const val KEY_IDS = "export_ids"
+        private const val KEY_REQUESTED_FORMAT = "export_requested_format"
         private val TAG = logTag("Export", "VM")
     }
 }
