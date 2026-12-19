@@ -225,6 +225,21 @@ class UpgradeRepoGplayTest : BaseTest() {
         }
     }
 
+    @Test fun `a current pending payment stays visible with billing unavailable`() = runTest2 {
+        val repo = repo(
+            lastProAt = now - 1_000L,
+            billingData = BillingData(emptySet(), pendingPurchases = setOf(pendingPurchase())),
+            billingUnavailable = flowOf(true),
+        )
+
+        // The first emission is the placeholder from before any Play data.
+        repo.upgradeInfo.take(2).toList().last().apply {
+            isPro shouldBe false
+            isInGrace shouldBe false
+            pendingSkus.isNotEmpty() shouldBe true
+        }
+    }
+
     @Test fun `a purchase that isn't a current answer only counts as history`() = runTest2 {
         // Kept from a dropped connection, or from the failed type of a partial lookup.
         val kept = BillingData(setOf(proPurchase()), isComplete = false, isCurrent = false)
