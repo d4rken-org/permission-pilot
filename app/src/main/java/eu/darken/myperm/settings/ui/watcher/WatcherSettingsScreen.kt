@@ -1,12 +1,8 @@
 package eu.darken.myperm.settings.ui.watcher
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -20,8 +16,6 @@ import androidx.compose.material.icons.twotone.Schedule
 import androidx.compose.material.icons.twotone.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -36,7 +30,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -57,6 +50,7 @@ import eu.darken.myperm.common.error.ErrorEventHandler
 import eu.darken.myperm.common.navigation.LocalNavigationController
 import eu.darken.myperm.common.navigation.NavigationEventHandler
 import eu.darken.myperm.common.settings.SettingsBaseItem
+import eu.darken.myperm.common.settings.SettingsSliderItem
 import eu.darken.myperm.common.settings.SettingsSwitchItem
 import eu.darken.myperm.watcher.core.WatcherScope
 
@@ -73,7 +67,7 @@ fun WatcherSettingsScreenHost() {
     val isUpgradeLocked by vm.isUpgradeLocked.collectAsState()
     val isWatcherEnabled by vm.isWatcherEnabled.collectAsState(initial = false)
     val watcherScope by vm.watcherScope.collectAsState(initial = WatcherScope.NON_SYSTEM)
-    val isNotificationsEnabled by vm.isNotificationsEnabled.collectAsState(initial = true)
+    val isNotificationsEnabled by vm.isNotificationsEnabled.collectAsState(initial = false)
     val isNotifyOnlyOnGained by vm.isNotifyOnlyOnGained.collectAsState(initial = true)
     val retentionDays by vm.retentionDays.collectAsState(initial = 30)
     val pollingIntervalHours by vm.pollingIntervalHours.collectAsState(initial = 4)
@@ -301,47 +295,23 @@ private fun PollingIntervalItem(
     enabled: Boolean,
     onIntervalChanged: (Int) -> Unit,
 ) {
-    val alpha = if (enabled) 1f else 0.38f
     var sliderValue by remember(intervalHours) { mutableFloatStateOf(intervalHours.toFloat()) }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Icon(
-            imageVector = Icons.TwoTone.Timer,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.watcher_settings_polling_label),
-                style = MaterialTheme.typography.bodyLarge.copy(hyphens = Hyphens.Auto),
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
-            )
-            Text(
-                text = pluralStringResource(
-                    R.plurals.watcher_settings_polling_interval,
-                    sliderValue.toInt(),
-                    sliderValue.toInt(),
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
-                modifier = Modifier.padding(top = 6.dp),
-            )
-            Slider(
-                value = sliderValue,
-                onValueChange = { sliderValue = it },
-                onValueChangeFinished = { onIntervalChanged(sliderValue.toInt()) },
-                valueRange = 2f..24f,
-                steps = 21,
-                enabled = enabled,
-            )
-        }
-    }
+    SettingsSliderItem(
+        icon = Icons.TwoTone.Timer,
+        title = stringResource(R.string.watcher_settings_polling_label),
+        valueText = pluralStringResource(
+            R.plurals.watcher_settings_polling_interval,
+            sliderValue.toInt(),
+            sliderValue.toInt(),
+        ),
+        value = sliderValue,
+        onValueChange = { sliderValue = it },
+        onValueChangeFinished = { onIntervalChanged(sliderValue.toInt()) },
+        valueRange = 2f..24f,
+        steps = 21,
+        enabled = enabled,
+    )
 }
 
 @Preview2
@@ -353,5 +323,5 @@ private fun WatcherSettingsScreenPreview() = PreviewWrapper {
 @Preview2
 @Composable
 private fun WatcherSettingsScreenLockedPreview() = PreviewWrapper {
-    WatcherSettingsScreen(onBack = {}, isUpgradeLocked = true)
+    WatcherSettingsScreen(onBack = {}, isUpgradeLocked = true, isNotificationsEnabled = false)
 }

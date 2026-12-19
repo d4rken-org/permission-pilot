@@ -131,7 +131,8 @@ fun GeneralSettingsScreen(
             )
             SettingsBaseItem(
                 title = stringResource(R.string.ui_theme_color_label),
-                value = stringResource(themeColor.labelRes),
+                // Wallpaper colors replace the chosen one, so it isn't shown as the value.
+                value = if (isDynamicColorActive && !isUpgradeLocked) null else stringResource(themeColor.labelRes),
                 icon = Icons.TwoTone.ColorLens,
                 enabled = isUpgradeLocked || !isDynamicColorActive,
                 disabledReason = stringResource(R.string.ui_theme_color_disabled_subtitle),
