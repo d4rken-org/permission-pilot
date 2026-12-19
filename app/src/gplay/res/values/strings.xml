@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="upgrade_badge_chip_label" translatable="false">PRO</string>
     <string name="upgrades_gplay_unavailable_error">Google Play services are unavailable.</string>
     <string name="upgrades_gplay_already_owned_title">Already purchased</string>
     <string name="upgrades_gplay_already_owned_error">Google Play reports that you already own this upgrade, but it could not be restored. Check that you are signed in with the Google account used for the original purchase, then try “Restore purchase”.</string>

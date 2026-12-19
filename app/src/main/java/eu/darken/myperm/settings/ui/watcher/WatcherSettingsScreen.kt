@@ -17,7 +17,6 @@ import eu.darken.myperm.common.compose.LucideRadar
 import androidx.compose.material.icons.twotone.BatteryAlert
 import androidx.compose.material.icons.twotone.Notifications
 import androidx.compose.material.icons.twotone.Schedule
-import androidx.compose.material3.Switch
 import androidx.compose.material.icons.twotone.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -37,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -57,9 +57,7 @@ import eu.darken.myperm.common.error.ErrorEventHandler
 import eu.darken.myperm.common.navigation.LocalNavigationController
 import eu.darken.myperm.common.navigation.NavigationEventHandler
 import eu.darken.myperm.common.settings.SettingsBaseItem
-import eu.darken.myperm.common.settings.SettingsDivider
 import eu.darken.myperm.common.settings.SettingsSwitchItem
-import eu.darken.myperm.common.settings.SettingsUpgradeIcon
 import eu.darken.myperm.watcher.core.WatcherScope
 
 @Composable
@@ -182,40 +180,31 @@ fun WatcherSettingsScreen(
                 checked = isWatcherEnabled,
                 onCheckedChange = onWatcherEnabledChanged,
             )
-            SettingsDivider()
             SettingsBaseItem(
                 title = stringResource(R.string.watcher_scope_label),
-                subtitle = when (watcherScope) {
+                value = when (watcherScope) {
                     WatcherScope.ALL -> stringResource(R.string.watcher_scope_all)
                     WatcherScope.NON_SYSTEM -> stringResource(R.string.watcher_scope_non_system)
                 },
                 icon = Icons.TwoTone.FilterList,
-                onClick = if (isUpgradeLocked) onUpgrade else {{ showScopeDialog = true }},
-                trailingContent = if (isUpgradeLocked) {{ SettingsUpgradeIcon() }} else null,
+                requiresUpgrade = isUpgradeLocked,
+                onClick = if (isUpgradeLocked) onUpgrade else {
+                    { showScopeDialog = true }
+                },
             )
-            SettingsDivider()
             PollingIntervalItem(
                 intervalHours = pollingIntervalHours,
                 enabled = isWatcherEnabled,
                 onIntervalChanged = onPollingIntervalChanged,
             )
-            SettingsDivider()
-            SettingsBaseItem(
+            SettingsSwitchItem(
                 icon = Icons.TwoTone.Notifications,
                 title = stringResource(R.string.watcher_settings_notifications_label),
                 subtitle = stringResource(R.string.watcher_settings_notifications_desc),
-                onClick = if (isUpgradeLocked) {
-                    onUpgrade
-                } else {
-                    { onNotificationsEnabledChanged(!isNotificationsEnabled) }
-                },
-                trailingContent = if (!isUpgradeLocked) {{
-                    Switch(
-                        checked = isNotificationsEnabled,
-                        onCheckedChange = onNotificationsEnabledChanged,
-                        modifier = Modifier.padding(start = 16.dp),
-                    )
-                }} else {{ SettingsUpgradeIcon() }},
+                checked = isNotificationsEnabled,
+                onCheckedChange = onNotificationsEnabledChanged,
+                requiresUpgrade = isUpgradeLocked,
+                onUpgrade = onUpgrade,
             )
             if (!isUpgradeLocked) {
                 SettingsSwitchItem(
@@ -227,7 +216,6 @@ fun WatcherSettingsScreen(
                     enabled = isNotificationsEnabled,
                 )
             }
-            SettingsDivider()
             SettingsSwitchItem(
                 icon = Icons.TwoTone.BatteryAlert,
                 title = stringResource(R.string.watcher_settings_battery_hint_label),
@@ -235,14 +223,12 @@ fun WatcherSettingsScreen(
                 checked = isBatteryHintShown,
                 onCheckedChange = onBatteryHintShownChanged,
             )
-            SettingsDivider()
             SettingsBaseItem(
                 title = stringResource(R.string.watcher_settings_retention_label),
-                subtitle = pluralStringResource(R.plurals.watcher_settings_retention_days, retentionDays, retentionDays),
+                value = pluralStringResource(R.plurals.watcher_settings_retention_days, retentionDays, retentionDays),
                 icon = Icons.TwoTone.Schedule,
                 onClick = { showRetentionDialog = true },
             )
-            SettingsDivider()
             SettingsBaseItem(
                 title = stringResource(R.string.watcher_settings_clear_reports_label),
                 subtitle = pluralStringResource(R.plurals.watcher_settings_report_count, reportCount, reportCount),
@@ -321,27 +307,30 @@ private fun PollingIntervalItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Icon(
             imageVector = Icons.TwoTone.Timer,
             contentDescription = null,
-            modifier = Modifier
-                .size(24.dp)
-                .padding(top = 2.dp),
-            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
+            modifier = Modifier.size(24.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.watcher_settings_polling_label),
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(hyphens = Hyphens.Auto),
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
             )
             Text(
-                text = pluralStringResource(R.plurals.watcher_settings_polling_interval, sliderValue.toInt(), sliderValue.toInt()),
+                text = pluralStringResource(
+                    R.plurals.watcher_settings_polling_interval,
+                    sliderValue.toInt(),
+                    sliderValue.toInt(),
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
+                modifier = Modifier.padding(top = 6.dp),
             )
             Slider(
                 value = sliderValue,
@@ -359,4 +348,10 @@ private fun PollingIntervalItem(
 @Composable
 private fun WatcherSettingsScreenPreview() = PreviewWrapper {
     WatcherSettingsScreen(onBack = {})
+}
+
+@Preview2
+@Composable
+private fun WatcherSettingsScreenLockedPreview() = PreviewWrapper {
+    WatcherSettingsScreen(onBack = {}, isUpgradeLocked = true)
 }

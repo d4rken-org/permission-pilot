@@ -7,7 +7,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -99,23 +98,21 @@ fun AcknowledgementsScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             SettingsCategoryHeader(text = stringResource(R.string.general_thank_you_label))
-            thankYouEntries.forEachIndexed { index, entry ->
+            thankYouEntries.forEach { entry ->
                 SettingsBaseItem(
                     title = entry.title,
                     subtitle = entry.subtitle,
                     onClick = { onOpenUrl(entry.url) },
                 )
-                if (index < thankYouEntries.lastIndex) HorizontalDivider()
             }
 
             SettingsCategoryHeader(text = stringResource(R.string.settings_licenses_label))
-            LICENSE_ENTRIES.forEachIndexed { index, entry ->
+            LICENSE_ENTRIES.forEach { entry ->
                 SettingsBaseItem(
                     title = entry.title,
                     subtitle = entry.subtitle,
                     onClick = { onOpenUrl(entry.url) },
                 )
-                if (index < LICENSE_ENTRIES.lastIndex) HorizontalDivider()
             }
         }
     }

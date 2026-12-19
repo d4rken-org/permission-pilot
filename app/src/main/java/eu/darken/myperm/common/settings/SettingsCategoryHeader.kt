@@ -1,13 +1,10 @@
 package eu.darken.myperm.common.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -18,14 +15,15 @@ import eu.darken.myperm.common.compose.PreviewWrapper
 fun SettingsCategoryHeader(
     text: String,
     modifier: Modifier = Modifier,
-    action: @Composable (() -> Unit)? = null,
+    subtitle: String? = null,
+    atCardTop: Boolean = false,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        modifier = if (atCardTop) {
+            modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+        } else {
+            modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 8.dp)
+        },
     ) {
         Text(
             text = text,
@@ -33,7 +31,14 @@ fun SettingsCategoryHeader(
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Medium,
         )
-        action?.invoke()
+        subtitle?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
     }
 }
 
@@ -41,4 +46,13 @@ fun SettingsCategoryHeader(
 @Composable
 private fun SettingsCategoryHeaderPreview() = PreviewWrapper {
     SettingsCategoryHeader(text = "Other")
+}
+
+@Preview2
+@Composable
+private fun SettingsCategoryHeaderWithSubtitlePreview() = PreviewWrapper {
+    SettingsCategoryHeader(
+        text = "Compatibility options",
+        subtitle = "Don't touch if everything works ;)",
+    )
 }

@@ -529,7 +529,6 @@
     <string name="ui_theme_color_green_label">Green</string>
     <string name="ui_theme_color_amber_label">Amber</string>
     <string name="ui_theme_color_disabled_subtitle">Uses wallpaper colors</string>
-    <string name="upgrade_required_subtitle">Upgrade to unlock</string>
 
     <string name="settings_category_appearance_label">Appearance</string>
 
@@ -544,6 +543,11 @@
     <string name="general_navigate_up_action">Navigate up</string>
     <string name="general_progress_loading">Loading…</string>
     <string name="general_upgrade_action">Upgrade</string>
+    <!-- Screen reader announcement of the Pro badge, followed by its label ("PRO" or "FOSS"). Don't name a tier or "Pro" in the translation, the label follows. -->
+    <string name="common_upgrade_required_label">Requires upgrade</string>
+    <!-- Spoken by TalkBack for a setting that needs an upgrade, saying whether it is currently in effect. -->
+    <string name="general_state_on_label">On</string>
+    <string name="general_state_off_label">Off</string>
     <string name="general_copy_action">Copy</string>
     <string name="general_copied_to_clipboard_msg">Copied to clipboard</string>
     <string name="general_view_details_for_x_action">View details for %1$s</string>
