@@ -17,10 +17,13 @@ import eu.darken.myperm.common.debug.logging.log
 import eu.darken.myperm.common.debug.logging.logTag
 import eu.darken.myperm.common.navigation.Nav
 import eu.darken.myperm.common.uix.ViewModel4
+import eu.darken.myperm.common.upgrade.UpgradeRepo
+import eu.darken.myperm.common.upgrade.hasProAccess
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,6 +37,7 @@ class ManifestViewerViewModel @Inject constructor(
     private val dispatcherProvider: DispatcherProvider,
     private val manifestRepo: ManifestRepo,
     private val hintScanner: ManifestHintScanner,
+    private val upgradeRepo: UpgradeRepo,
 ) : ViewModel4(dispatcherProvider = dispatcherProvider) {
 
     private var appLabel: String? = null
@@ -91,7 +95,24 @@ class ManifestViewerViewModel @Inject constructor(
         if (pkgName.value == route.pkgName) return
         pkgName = Pkg.Name(route.pkgName)
         appLabel = route.appLabel
-        loadManifest()
+        vmScope.launch {
+            // Viewing the manifest is Pro. Checked here too, not only where the screen is opened
+            // from: a restored back stack opens it again without going through that.
+            if (!upgradeRepo.hasProAccess()) {
+                leaveForUpgrade(route)
+                return@launch
+            }
+            launch {
+                upgradeRepo.upgradeInfo.first { it.isSettled && !it.isPro }
+                leaveForUpgrade(route)
+            }
+            loadManifest()
+        }
+    }
+
+    private fun leaveForUpgrade(route: Nav.Details.AppManifest) {
+        log(TAG) { "Not pro, replacing the manifest of ${route.pkgName} with the upgrade screen" }
+        navTo(Nav.Main.Upgrade(), popUpTo = route, inclusive = true)
     }
 
     private fun loadManifest() = vmScope.launch {

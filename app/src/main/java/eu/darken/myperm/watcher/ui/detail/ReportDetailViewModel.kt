@@ -14,6 +14,8 @@ import eu.darken.myperm.common.debug.logging.logTag
 import eu.darken.myperm.common.room.dao.PermissionChangeDao
 import eu.darken.myperm.common.room.dao.SnapshotPkgDao
 import eu.darken.myperm.common.uix.ViewModel4
+import eu.darken.myperm.common.upgrade.UpgradeRepo
+import eu.darken.myperm.common.upgrade.hasProAccess
 import eu.darken.myperm.apps.core.Pkg
 import eu.darken.myperm.apps.core.known.AKnownPkg
 import eu.darken.myperm.apps.core.getPermissionInfo2
@@ -27,6 +29,7 @@ import eu.darken.myperm.watcher.core.PermissionDiff
 import eu.darken.myperm.watcher.core.WatcherEventType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 
 enum class GrantType { RUNTIME, INSTALL_TIME, SPECIAL_ACCESS, UNKNOWN }
@@ -46,6 +49,7 @@ class ReportDetailViewModel @AssistedInject constructor(
     private val snapshotPkgDao: SnapshotPkgDao,
     @ApplicationContext private val context: Context,
     private val json: Json,
+    private val upgradeRepo: UpgradeRepo,
 ) : ViewModel4(dispatcherProvider) {
 
     @AssistedFactory
@@ -75,6 +79,16 @@ class ReportDetailViewModel @AssistedInject constructor(
 
     init {
         launch {
+            // Report details are Pro. Checked here too, not only where the screen is opened from:
+            // a restored back stack opens it again without going through those.
+            if (!upgradeRepo.hasProAccess()) {
+                leaveForUpgrade()
+                return@launch
+            }
+            launch {
+                upgradeRepo.upgradeInfo.first { it.isSettled && !it.isPro }
+                leaveForUpgrade()
+            }
             val entity = changeDao.getById(reportId)
             if (entity != null) {
                 val diff = try {
@@ -116,6 +130,11 @@ class ReportDetailViewModel @AssistedInject constructor(
                 _state.value = State(isLoading = false)
             }
         }
+    }
+
+    private fun leaveForUpgrade() {
+        log(TAG) { "Not pro, replacing report $reportId with the upgrade screen" }
+        navTo(Nav.Main.Upgrade(), popUpTo = Nav.Watcher.ReportDetail(reportId), inclusive = true)
     }
 
     private fun resolvePermissions(diff: PermissionDiff?): Map<String, EnrichedPermission> {
