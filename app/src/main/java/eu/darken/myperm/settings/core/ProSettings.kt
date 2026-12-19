@@ -16,11 +16,13 @@ fun effectiveWatcherNotifications(stored: Boolean, isPro: Boolean): Boolean = is
 fun effectiveNotifyOnlyOnGained(stored: Boolean, isPro: Boolean): Boolean = if (isPro) stored else true
 
 /**
- * Free installs scan with AUTO. [IPC_PARALLELISATION_SAFE] stays: the app also falls back to it by
- * itself after an IPC crash (see `App`), and it is the slowest setting, so it unlocks nothing.
+ * Without Pro a stored AUTO stays AUTO, and any other stored value runs as
+ * [IPC_PARALLELISATION_SAFE]. SAFE is the slowest setting, so it unlocks nothing, and it is what the
+ * app falls back to by itself after an IPC crash (see `App`). AUTO instead could bring back the
+ * crash that made someone pick a lower value, and the crash fallback only steps in for a stored AUTO.
  */
 fun effectiveIpcParallelisation(stored: Int, isPro: Boolean): Int =
-    if (isPro || stored == IPC_PARALLELISATION_SAFE) stored else IPC_PARALLELISATION_AUTO
+    if (isPro || stored == IPC_PARALLELISATION_AUTO) stored else IPC_PARALLELISATION_SAFE
 
 const val IPC_PARALLELISATION_AUTO = 0
 const val IPC_PARALLELISATION_SAFE = 1

@@ -21,10 +21,12 @@ import eu.darken.myperm.apps.core.tryCreateUserHandle
 import eu.darken.myperm.common.debug.logging.Logging.Priority.WARN
 import eu.darken.myperm.common.debug.logging.log
 import eu.darken.myperm.common.debug.logging.logTag
-import eu.darken.myperm.permissions.core.Permission
 import eu.darken.myperm.common.upgrade.UpgradeRepo
 import eu.darken.myperm.common.upgrade.hasProAccess
+import eu.darken.myperm.permissions.core.Permission
 import eu.darken.myperm.settings.core.GeneralSettings
+import eu.darken.myperm.settings.core.IPC_PARALLELISATION_AUTO
+import eu.darken.myperm.settings.core.IPC_PARALLELISATION_SAFE
 import eu.darken.myperm.settings.core.effectiveIpcParallelisation
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -47,10 +49,12 @@ class IPCFunnel @Inject constructor(
     // needs a suspending read.
     private suspend fun execLock(): Semaphore = execLock ?: execLockInit.withLock {
         execLock ?: run {
-            val parallel = effectiveIpcParallelisation(
-                generalSettings.ipcParallelisation.value(),
-                upgradeRepo.hasProAccess(),
-            )
+            val stored = generalSettings.ipcParallelisation.value()
+            // AUTO and SAFE don't depend on Pro: skip the wait for an answer on the first IPC call.
+            val parallel = when (stored) {
+                IPC_PARALLELISATION_AUTO, IPC_PARALLELISATION_SAFE -> stored
+                else -> effectiveIpcParallelisation(stored, upgradeRepo.hasProAccess())
+            }
             Semaphore(
                 when {
                     parallel != 0 -> {

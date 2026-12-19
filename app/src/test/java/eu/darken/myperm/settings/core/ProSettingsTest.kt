@@ -8,15 +8,17 @@ import testhelper.BaseTest
 class ProSettingsTest : BaseTest() {
 
     @Test
-    fun `scan speed without Pro is AUTO`() {
-        effectiveIpcParallelisation(4, isPro = false) shouldBe IPC_PARALLELISATION_AUTO
-        effectiveIpcParallelisation(2, isPro = false) shouldBe IPC_PARALLELISATION_AUTO
+    fun `scan speed with Pro is the stored value`() {
         effectiveIpcParallelisation(4, isPro = true) shouldBe 4
+        effectiveIpcParallelisation(IPC_PARALLELISATION_AUTO, isPro = true) shouldBe IPC_PARALLELISATION_AUTO
     }
 
     @Test
-    fun `the IPC crash fallback stays without Pro`() {
+    fun `scan speed without Pro keeps AUTO and runs every other value as SAFE`() {
+        effectiveIpcParallelisation(IPC_PARALLELISATION_AUTO, isPro = false) shouldBe IPC_PARALLELISATION_AUTO
         effectiveIpcParallelisation(IPC_PARALLELISATION_SAFE, isPro = false) shouldBe IPC_PARALLELISATION_SAFE
+        effectiveIpcParallelisation(2, isPro = false) shouldBe IPC_PARALLELISATION_SAFE
+        effectiveIpcParallelisation(4, isPro = false) shouldBe IPC_PARALLELISATION_SAFE
     }
 
     @Test
