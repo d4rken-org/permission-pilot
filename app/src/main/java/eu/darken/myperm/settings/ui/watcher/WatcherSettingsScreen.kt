@@ -204,7 +204,11 @@ fun WatcherSettingsScreen(
                 icon = Icons.TwoTone.Notifications,
                 title = stringResource(R.string.watcher_settings_notifications_label),
                 subtitle = stringResource(R.string.watcher_settings_notifications_desc),
-                onClick = if (isUpgradeLocked) onUpgrade else {{ onNotificationsEnabledChanged(!isNotificationsEnabled) }},
+                onClick = if (isUpgradeLocked) {
+                    onUpgrade
+                } else {
+                    { onNotificationsEnabledChanged(!isNotificationsEnabled) }
+                },
                 trailingContent = if (!isUpgradeLocked) {{
                     Switch(
                         checked = isNotificationsEnabled,

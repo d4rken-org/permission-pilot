@@ -18,6 +18,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -246,7 +247,6 @@ class WatcherDashboardViewModelTest : BaseTest() {
 
     @Test
     fun `an unsettled state the repo reports as not Pro is locked`() = runTest(testDispatcher) {
-        // Grace for an install with Pro history is already part of isPro.
         upgradeInfo.value = info(isPro = false, isSettled = false)
         every { changeDao.getAll() } returns flowOf(reports(7))
 
@@ -280,6 +280,37 @@ class WatcherDashboardViewModelTest : BaseTest() {
 
         state!!.isUpgradeLocked shouldBe false
         state.reports.size shouldBe 7
+    }
+
+    // --- notification card turn-off -------------------------------------------------------------
+
+    private fun writableNotificationsSetting(): DataStoreValue<Boolean> =
+        mockk<DataStoreValue<Boolean>>(relaxed = true) { every { flow } returns isNotificationsEnabled }
+            .also { every { generalSettings.isWatcherNotificationsEnabled } returns it }
+
+    @Test
+    fun `without Pro turning notifications off keeps the stored choice`() = runTest(testDispatcher) {
+        upgradeInfo.value = info(isPro = false, isSettled = true)
+        val setting = writableNotificationsSetting()
+        val vm = createVM()
+
+        vm.disableNotifications()
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { setting.value(any()) }
+        vm.navEvents.first().shouldBeInstanceOf<NavEvent.GoTo>().destination shouldBe Nav.Main.Upgrade()
+    }
+
+    @Test
+    fun `a pro user can turn notifications off from the card`() = runTest(testDispatcher) {
+        upgradeInfo.value = info(isPro = true, isSettled = true)
+        val setting = writableNotificationsSetting()
+        val vm = createVM()
+
+        vm.disableNotifications()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { setting.value(false) }
     }
 
     // --- notification permission gate -----------------------------------------------------------

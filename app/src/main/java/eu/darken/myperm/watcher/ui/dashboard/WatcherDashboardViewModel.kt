@@ -194,6 +194,11 @@ class WatcherDashboardViewModel @Inject constructor(
     }
 
     fun disableNotifications() = launch {
+        // Without Pro the stored choice stays as it is; a card rendered before Pro ended can still be tapped.
+        if (!upgradeRepo.hasProAccess()) {
+            navTo(Nav.Main.Upgrade())
+            return@launch
+        }
         generalSettings.isWatcherNotificationsEnabled.value(false)
     }
 

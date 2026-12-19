@@ -563,7 +563,6 @@ class WatcherDiffRunnerTest : BaseTest() {
 
     @Test
     fun `an unsettled state the repo reports as not Pro gets no notifications`() = runTest {
-        // Grace for an install with Pro history is already part of isPro.
         upgradeInfo.value = info(isPro = false, isSettled = false)
         setupSinglePairChain(
             oldPkgs = emptyList(),

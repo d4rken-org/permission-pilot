@@ -30,8 +30,8 @@ class AppTheme @Inject constructor(
         .stateIn(
             appScope,
             SharingStarted.Eagerly,
-            // The first activity is themed from this before any flow runs. The first answer is a local
-            // read (FOSS record, Play grace cache), so wait for it briefly rather than guess either way.
+            // The first activity is themed from this before any flow runs: wait briefly for the first
+            // Pro answer rather than guess either way. No answer in time is free.
             effectiveTheme(
                 generalSettings.themeStateBlocking,
                 runBlocking { withTimeoutOrNull(FIRST_ANSWER_MS) { upgradeRepo.upgradeInfo.first().isPro } } ?: false,

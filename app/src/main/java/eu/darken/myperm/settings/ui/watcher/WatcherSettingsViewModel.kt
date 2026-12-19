@@ -10,10 +10,10 @@ import eu.darken.myperm.common.room.dao.PermissionChangeDao
 import eu.darken.myperm.common.uix.ViewModel4
 import eu.darken.myperm.common.upgrade.UpgradeRepo
 import eu.darken.myperm.common.upgrade.hasProAccess
+import eu.darken.myperm.settings.core.GeneralSettings
 import eu.darken.myperm.settings.core.effectiveNotifyOnlyOnGained
 import eu.darken.myperm.settings.core.effectiveWatcherNotifications
 import eu.darken.myperm.settings.core.effectiveWatcherScope
-import eu.darken.myperm.settings.core.GeneralSettings
 import eu.darken.myperm.watcher.core.WatcherNotificationCapability
 import eu.darken.myperm.watcher.core.WatcherScope
 import eu.darken.myperm.watcher.core.WatcherWorkScheduler

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-    Everything is backed up, including the Play entitlement cache: a restored install keeps its
-    Pro history for the grace rules.
+    All eligible app data is backed up, including the Play entitlement cache.
 -->
 <full-backup-content />

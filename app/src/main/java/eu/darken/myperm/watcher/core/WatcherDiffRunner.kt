@@ -14,8 +14,8 @@ import eu.darken.myperm.common.room.entity.SnapshotPkgEntity
 import eu.darken.myperm.common.room.entity.SnapshotPkgPermEntity
 import eu.darken.myperm.common.upgrade.UpgradeRepo
 import eu.darken.myperm.common.upgrade.hasProAccess
-import eu.darken.myperm.settings.core.effectiveWatcherScope
 import eu.darken.myperm.settings.core.GeneralSettings
+import eu.darken.myperm.settings.core.effectiveWatcherScope
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import javax.inject.Inject

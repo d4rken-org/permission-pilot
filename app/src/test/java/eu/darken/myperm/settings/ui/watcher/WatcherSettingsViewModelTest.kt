@@ -91,7 +91,6 @@ class WatcherSettingsViewModelTest : BaseTest() {
 
     @Test
     fun `an unsettled state the repo reports as not Pro is locked`() = runTest(testDispatcher) {
-        // Grace for an install with Pro history is already part of isPro.
         upgradeInfo.value = info(isPro = false, isSettled = false)
 
         createVM().isUpgradeLocked.first() shouldBe true
