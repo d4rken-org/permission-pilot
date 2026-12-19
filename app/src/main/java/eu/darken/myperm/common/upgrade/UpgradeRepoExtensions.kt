@@ -14,12 +14,12 @@ private val TAG = logTag("Upgrade", "Repo", "Extensions")
 internal val FIRST_ANSWER_TIMEOUT = 2.seconds
 
 /**
- * The Pro check for every runtime gate. [UpgradeRepo.Info.isPro] already carries the whole rule,
- * grace for an install with recent Pro history included, so this only bounds the wait for a repo
- * that hasn't answered at all: no answer, like a failed read, is free.
+ * The Pro check for every runtime gate. Waits up to [FIRST_ANSWER_TIMEOUT] for an answer that is
+ * Pro or settled, so a provisional "not Pro" from before the first lookup doesn't decide. No
+ * answer in that time, like a failed read, is free.
  */
 suspend fun UpgradeRepo.hasProAccess(): Boolean = try {
-    withTimeoutOrNull(FIRST_ANSWER_TIMEOUT) { upgradeInfo.first() }?.isPro ?: false
+    withTimeoutOrNull(FIRST_ANSWER_TIMEOUT) { upgradeInfo.first { it.isPro || it.isSettled } }?.isPro ?: false
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {

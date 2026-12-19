@@ -3,10 +3,12 @@ package eu.darken.myperm.common.upgrade
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
@@ -52,9 +54,33 @@ class UpgradeRepoExtensionsTest : BaseTest() {
     }
 
     @Test
-    fun `an unsettled or failed state that the repo reports as not Pro is denied`() = runTest {
-        repo(pro = false, settled = false).hasProAccess() shouldBe false
+    fun `a settled error state that the repo reports as not Pro is denied right away`() = runTest {
         repo(pro = false, settled = true, error = IllegalStateException("billing")).hasProAccess() shouldBe false
+        currentTime shouldBe 0L
+    }
+
+    @Test
+    fun `an unsettled Pro answer counts right away`() = runTest {
+        repo(pro = true, settled = false).hasProAccess() shouldBe true
+        currentTime shouldBe 0L
+    }
+
+    @Test
+    fun `a provisional not-Pro answer waits for the lookup`() = runTest {
+        val infos = MutableStateFlow<UpgradeRepo.Info>(FakeInfo(isPro = false, isSettled = false))
+        val access = async { FakeRepo(infos).hasProAccess() }
+
+        advanceTimeBy(500)
+        infos.value = FakeInfo(isPro = true, isSettled = true)
+
+        access.await() shouldBe true
+        currentTime shouldBe 500L
+    }
+
+    @Test
+    fun `a provisional not-Pro answer that never settles is denied after a short wait`() = runTest {
+        repo(pro = false, settled = false).hasProAccess() shouldBe false
+        currentTime shouldBe FIRST_ANSWER_TIMEOUT.inWholeMilliseconds
     }
 
     @Test
