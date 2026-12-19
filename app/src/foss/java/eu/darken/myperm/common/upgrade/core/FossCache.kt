@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import eu.darken.myperm.common.datastore.createValue
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -35,9 +36,15 @@ class FossCache internal constructor(
     ) : this(context.dataStore, json)
 
     val upgrade = dataStore.createValue<FossUpgrade?>(
-        keyName = "foss.upgrade",
+        keyName = UPGRADE_KEY,
         json = json,
         defaultValue = null,
     )
 
+    /** Whether an unlock record is stored at all, even one that no longer decodes. */
+    suspend fun hasUpgradeRecord(): Boolean = dataStore.data.first().asMap().keys.any { it.name == UPGRADE_KEY }
+
+    private companion object {
+        const val UPGRADE_KEY = "foss.upgrade"
+    }
 }

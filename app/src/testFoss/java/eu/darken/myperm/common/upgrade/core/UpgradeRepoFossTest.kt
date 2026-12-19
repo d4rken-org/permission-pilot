@@ -119,6 +119,27 @@ class UpgradeRepoFossTest : BaseTest() {
         }
     }
 
+    @Test fun `a failed read with an unlock record on file stays Pro`(): Unit = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val reads = AtomicInteger(0)
+            val repo = createRepo(scope, createCache(flow {
+                // The entitlement read fails, the follow-up record check gets through.
+                if (reads.getAndIncrement() == 0) throw IOException("cache broken")
+                emit(storedRecord(record))
+            }))
+
+            withTimeout(10_000) {
+                repo.upgradeInfo.first().apply {
+                    isPro shouldBe true
+                    error.shouldBeInstanceOf<IOException>()
+                }
+            }
+        } finally {
+            scope.cancel()
+        }
+    }
+
     @Test fun `a late cache failure keeps the last known entitlement`(): Unit = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
