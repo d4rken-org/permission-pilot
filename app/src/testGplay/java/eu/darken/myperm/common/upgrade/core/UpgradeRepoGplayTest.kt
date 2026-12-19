@@ -225,18 +225,26 @@ class UpgradeRepoGplayTest : BaseTest() {
         }
     }
 
-    @Test fun `a current pending payment stays visible with billing unavailable`() = runTest2 {
+    @Test fun `billing unavailable leaves the start-up placeholder unsettled`() = runTest2 {
+        // A one-shot gate waiting for a settled answer must not take "free" before Play data lands.
+        val repo = repo(lastProAt = 0L, billingDataFlow = emptyFlow(), billingUnavailable = flowOf(true))
+
+        repo.upgradeInfo.first().apply {
+            isPro shouldBe false
+            isSettled shouldBe false
+        }
+    }
+
+    @Test fun `billing unavailable keeps a pending payment visible`() = runTest2 {
         val repo = repo(
             lastProAt = now - 1_000L,
-            billingData = BillingData(emptySet(), pendingPurchases = setOf(pendingPurchase())),
+            billingData = BillingData(emptySet(), setOf(pendingPurchase()), isComplete = false),
             billingUnavailable = flowOf(true),
         )
 
-        // The first emission is the placeholder from before any Play data.
-        repo.upgradeInfo.take(2).toList().last().apply {
+        repo.upgradeInfo.first { it.isSettled }.apply {
             isPro shouldBe false
-            isInGrace shouldBe false
-            pendingSkus.isNotEmpty() shouldBe true
+            pendingSkus shouldBe listOf(OurSku.Iap.PRO_UPGRADE)
         }
     }
 
