@@ -207,7 +207,27 @@ class UpgradeRepoGplayTest : BaseTest() {
             billingUnavailable = flowOf(true),
         )
 
-        repo.upgradeInfo.first().isPro shouldBe false
+        repo.upgradeInfo.first { it.isSettled }.isPro shouldBe false
+    }
+
+    @Test fun `billing unavailable drops a gone connection's purchase but keeps its pending payment`() = runTest2 {
+        val repo = repo(
+            lastProAt = now - 1_000L,
+            billingData = BillingData(
+                purchases = setOf(proPurchase()),
+                pendingPurchases = setOf(pendingPurchase()),
+                isComplete = false,
+                isCurrent = false,
+            ),
+            billingUnavailable = flowOf(true),
+        )
+
+        repo.upgradeInfo.first { it.isSettled }.apply {
+            isPro shouldBe false
+            upgrades.isEmpty() shouldBe true
+            pendingSkus shouldBe listOf(OurSku.Iap.PRO_UPGRADE)
+            isLookupComplete shouldBe false
+        }
     }
 
     @Test fun `a purchase in the current answer outranks billing unavailable from another call`() = runTest2 {
