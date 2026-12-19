@@ -111,6 +111,7 @@ class BillingManagerTest : BaseTest() {
         refreshes: List<BillingConnection.PurchaseRefresh>? = null,
         purchasesFlow: Flow<Collection<Purchase>> = flowOf(emptyList()),
         ownershipComplete: Boolean = true,
+        ownershipCurrent: Collection<Purchase>? = null,
         freshUpdatesFlow: Flow<BillingConnection.FreshUpdate> = emptyFlow(),
         failures: Flow<BillingResult> = emptyFlow(),
     ) = mockk<BillingConnection>().apply {
@@ -124,7 +125,9 @@ class BillingManagerTest : BaseTest() {
                 )
             }
             )
-        every { purchases } returns purchasesFlow.map { BillingConnection.Ownership(it, isComplete = ownershipComplete) }
+        every { purchases } returns purchasesFlow.map {
+            BillingConnection.Ownership(it, isComplete = ownershipComplete, current = ownershipCurrent ?: it)
+        }
         every { freshUpdates } returns freshUpdatesFlow
         every { purchaseFailures } returns failures
     }
@@ -376,6 +379,38 @@ class BillingManagerTest : BaseTest() {
 
         manager.billingData.first().purchases.size shouldBe 1
         manager.isFailureSettled.first() shouldBe false
+    }
+
+    @Test fun `a partial lookup lists what its queries confirmed as a current answer`() = runTest2 {
+        val kept = purchase()
+        val confirmed = purchase()
+        val manager = manager(
+            connection(
+                purchasesFlow = flowOf(listOf(kept, confirmed)),
+                ownershipComplete = false,
+                ownershipCurrent = listOf(confirmed),
+            ),
+        )
+
+        manager.billingData.first() shouldBe BillingData(listOf(confirmed), isComplete = false, isCurrent = true)
+    }
+
+    @Test fun `a partial lookup keeps a pending payment of the failed type visible`() = runTest2 {
+        val pending = pendingPurchase()
+        val manager = manager(
+            connection(
+                purchasesFlow = flowOf(listOf(pending)),
+                ownershipComplete = false,
+                ownershipCurrent = emptyList(),
+            ),
+        )
+
+        manager.billingData.first() shouldBe BillingData(
+            purchases = emptyList(),
+            pendingPurchases = listOf(pending),
+            isComplete = false,
+            isCurrent = true,
+        )
     }
 
     @Test fun `billing data says whether both product types answered`() = runTest2 {
