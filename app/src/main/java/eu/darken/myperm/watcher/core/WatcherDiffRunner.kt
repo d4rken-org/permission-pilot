@@ -13,7 +13,8 @@ import eu.darken.myperm.common.room.entity.SnapshotPkgDeclaredPermEntity
 import eu.darken.myperm.common.room.entity.SnapshotPkgEntity
 import eu.darken.myperm.common.room.entity.SnapshotPkgPermEntity
 import eu.darken.myperm.common.upgrade.UpgradeRepo
-import eu.darken.myperm.common.upgrade.isProSettled
+import eu.darken.myperm.common.upgrade.hasProAccess
+import eu.darken.myperm.settings.core.effectiveWatcherScope
 import eu.darken.myperm.settings.core.GeneralSettings
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -100,8 +101,10 @@ class WatcherDiffRunner @Inject constructor(
             return 0
         }
 
-        val scope = generalSettings.watcherScope.value()
-        log(TAG) { "processNewSnapshots: scope=$scope" }
+        // Scope and notifications are Pro: without it they run as their free defaults.
+        val isPro = upgradeRepo.hasProAccess()
+        val scope = effectiveWatcherScope(generalSettings.watcherScope.value(), isPro)
+        log(TAG) { "processNewSnapshots: scope=$scope, isPro=$isPro" }
 
         val lastDiffedId = generalSettings.lastDiffedSnapshotId.value()
         val latestSnapshotId = getLatestSnapshotId()
@@ -132,10 +135,6 @@ class WatcherDiffRunner @Inject constructor(
 
         log(TAG) { "Processing ${chain.pairs.size} new snapshot pair(s)" }
 
-        // Execution gate: this worker runs in the background, where a batch can fire before billing
-        // has settled — reading the raw seed would silently drop a paying user's change
-        // notifications. One bounded, fail-open reconciliation per batch.
-        val isPro = upgradeRepo.isProSettled()
         var totalReports = 0
         var totalNotified = 0
         val reportedPackages = mutableSetOf<Pair<Pkg.Name, Int>>()

@@ -54,10 +54,6 @@ class ExportViewModelTest : BaseTest() {
         mockk<BasePermission>(relaxed = true).also { every { it.id } returns Permission.Id("perm.$index") }
     }
 
-    /**
-     * Hot flow, never a finite `flowOf`: `isProSettled` waits for a pro emission, and a finished
-     * flow would push the export gate onto its fail-open timeout path instead of the real decision.
-     */
     private val upgradeInfo = MutableStateFlow(info(isPro = false))
 
     private val route = Nav.Export.Config(token = "token", mode = "permissions")
@@ -117,11 +113,9 @@ class ExportViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `a paying user's cold-start export is neither truncated nor format-locked`() = runTest(testDispatcher) {
-        // The screen may be opened before billing settles; the write boundary reconciles instead of
-        // silently truncating a paying user's export.
+    fun `an unsettled state the repo reports as not Pro exports the free version`() = runTest(testDispatcher) {
+        // Grace for an install with Pro history is already part of isPro.
         upgradeInfo.value = info(isPro = false, isSettled = false)
-        coEvery { upgradeRepo.refresh() } answers { upgradeInfo.value = info(isPro = true) }
         val vm = createVM()
         vm.updatePermConfig { it.copy(format = ExportFormat.JSON) }
 
@@ -129,8 +123,8 @@ class ExportViewModelTest : BaseTest() {
         advanceUntilIdle()
 
         val (exported, config) = exportedPermissions()
-        exported.size shouldBe 10
-        config.format shouldBe ExportFormat.JSON
+        exported.size shouldBe 5
+        config.format shouldBe ExportFormat.MARKDOWN
     }
 
     @Test
@@ -150,13 +144,13 @@ class ExportViewModelTest : BaseTest() {
     // --- preview presentation -------------------------------------------------------------------
 
     @Test
-    fun `the preview is not truncated during the unsettled cold start`() = runTest(testDispatcher) {
+    fun `the preview is truncated for an unsettled state the repo reports as not Pro`() = runTest(testDispatcher) {
         upgradeInfo.value = info(isPro = false, isSettled = false)
         val vm = createVM()
         advanceUntilIdle()
 
-        vm.isPro.first() shouldBe true
-        verify { exportEngine.previewPermissions(match { it.size == 10 }, any()) }
+        vm.isPro.first() shouldBe false
+        verify { exportEngine.previewPermissions(match { it.size == 5 }, any()) }
     }
 
     @Test
@@ -170,11 +164,10 @@ class ExportViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `billing settling free after the first preview re-locks preview and state`() = runTest(testDispatcher) {
-        // The initial presentation is optimistic (unlocked while unsettled). Once billing settles
-        // free, the presentation has to catch up with the execution gate instead of keeping the
-        // unlocked UI for the rest of the screen's life.
-        upgradeInfo.value = info(isPro = false, isSettled = false)
+    fun `Pro ending after the first preview re-locks preview and state`() = runTest(testDispatcher) {
+        // The presentation has to follow the execution gate instead of keeping the unlocked UI for
+        // the rest of the screen's life.
+        upgradeInfo.value = info(isPro = true)
         val vm = createVM()
         vm.updatePermConfig { it.copy(format = ExportFormat.JSON) }
         // One uninterrupted subscription across the transition: re-subscribing would recompute the

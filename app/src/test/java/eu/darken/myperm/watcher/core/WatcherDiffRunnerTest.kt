@@ -56,10 +56,6 @@ class WatcherDiffRunnerTest : BaseTest() {
         every { upgradeRepo.upgradeInfo } returns upgradeInfo
     }
 
-    /**
-     * Hot flow, never a finite `flowOf`: `isProSettled` waits for a pro emission, and a finished
-     * flow would push the gate onto its fail-open timeout path instead of the real decision.
-     */
     private val upgradeInfo = MutableStateFlow<UpgradeRepo.Info>(info(isPro = true))
 
     private fun info(
@@ -566,11 +562,9 @@ class WatcherDiffRunnerTest : BaseTest() {
     }
 
     @Test
-    fun `a batch during the unsettled cold start still notifies a paying user`() = runTest {
-        // The worker can fire before billing settled: the seed reports non-Pro even for a paying
-        // user. The gate reconciles instead of silently dropping their notifications.
+    fun `an unsettled state the repo reports as not Pro gets no notifications`() = runTest {
+        // Grace for an install with Pro history is already part of isPro.
         upgradeInfo.value = info(isPro = false, isSettled = false)
-        coEvery { upgradeRepo.refresh() } answers { upgradeInfo.value = info(isPro = true) }
         setupSinglePairChain(
             oldPkgs = emptyList(),
             newPkgs = listOf(pkg("snap-new", "com.new.app")),
@@ -578,7 +572,26 @@ class WatcherDiffRunnerTest : BaseTest() {
 
         createRunner().processNewSnapshots() shouldBe 1
 
-        coVerify(exactly = 1) { watcherNotifications.postChangeNotification(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { watcherNotifications.postChangeNotification(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { upgradeRepo.refresh() }
+    }
+
+    @Test
+    fun `without Pro a stored ALL scope runs as the free NON_SYSTEM scope`() = runTest {
+        watcherScope.value(WatcherScope.ALL)
+        upgradeInfo.value = info(isPro = false)
+        setupSinglePairChain(
+            oldPkgs = emptyList(),
+            newPkgs = listOf(pkg("snap-new", "com.system.app", isSystemApp = true)),
+            newPermsRequested = listOf(
+                perm("snap-new", "com.system.app", "android.permission.CAMERA"),
+            ),
+        )
+
+        createRunner().processNewSnapshots() shouldBe 0
+
+        coVerify(exactly = 0) { changeDao.insert(any()) }
+        watcherScope.value() shouldBe WatcherScope.ALL
     }
 
     @Test

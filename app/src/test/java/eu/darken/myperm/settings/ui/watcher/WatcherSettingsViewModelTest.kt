@@ -49,10 +49,6 @@ class WatcherSettingsViewModelTest : BaseTest() {
     private val notificationCapability: WatcherNotificationCapability = mockk(relaxed = true)
     private val upgradeRepo: UpgradeRepo = mockk(relaxed = true)
 
-    /**
-     * Hot flow, never a finite `flowOf`: `isProForUi` waits for a settled emission, and a finished
-     * flow would push every gate onto its fail-open timeout path instead of the real decision.
-     */
     private val upgradeInfo = MutableStateFlow(info(isPro = false))
 
     @BeforeEach
@@ -94,19 +90,37 @@ class WatcherSettingsViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `the unsettled cold start is not presented as hard-locked`() = runTest(testDispatcher) {
-        // Rendering the locked row during the seed would also force a paying user's notification
-        // preference off the moment they tap it.
+    fun `an unsettled state the repo reports as not Pro is locked`() = runTest(testDispatcher) {
+        // Grace for an install with Pro history is already part of isPro.
         upgradeInfo.value = info(isPro = false, isSettled = false)
 
-        createVM().isUpgradeLocked.first() shouldBe false
+        createVM().isUpgradeLocked.first() shouldBe true
     }
 
     @Test
-    fun `a settled error state is not presented as hard-locked`() = runTest(testDispatcher) {
+    fun `an error state the repo reports as not Pro is locked`() = runTest(testDispatcher) {
         upgradeInfo.value = info(isPro = false, isSettled = true, error = IllegalStateException("nope"))
 
-        createVM().isUpgradeLocked.first() shouldBe false
+        createVM().isUpgradeLocked.first() shouldBe true
+    }
+
+    @Test
+    fun `locked rows show what the watcher does, not the stored Pro choices`() = runTest(testDispatcher) {
+        watcherScope.value(WatcherScope.ALL)
+        isNotificationsEnabled.value(true)
+        isNotifyOnlyOnGained.value(false)
+        upgradeInfo.value = info(isPro = false)
+        val vm = createVM()
+
+        vm.watcherScope.first() shouldBe WatcherScope.NON_SYSTEM
+        vm.isNotificationsEnabled.first() shouldBe false
+        vm.isNotifyOnlyOnGained.first() shouldBe true
+
+        upgradeInfo.value = info(isPro = true)
+
+        vm.watcherScope.first() shouldBe WatcherScope.ALL
+        vm.isNotificationsEnabled.first() shouldBe true
+        vm.isNotifyOnlyOnGained.first() shouldBe false
     }
 
     @Test
@@ -141,17 +155,13 @@ class WatcherSettingsViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `a paying user tapping during the unsettled cold start still gets the write`() = runTest(testDispatcher) {
-        // isProForUi waits for the first settled Info instead of denying off the seed.
+    fun `an unsettled state the repo reports as not Pro does not write`() = runTest(testDispatcher) {
         upgradeInfo.value = info(isPro = false, isSettled = false)
         val vm = createVM()
 
         vm.setWatcherScope(WatcherScope.ALL)
+
         watcherScope.value() shouldBe WatcherScope.NON_SYSTEM
-
-        upgradeInfo.value = info(isPro = true, isSettled = true)
-
-        watcherScope.value() shouldBe WatcherScope.ALL
     }
 
     @Test
@@ -168,14 +178,15 @@ class WatcherSettingsViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `disabling notifications is a safe revocation that needs no entitlement`() = runTest(testDispatcher) {
-        // The free path writes `false` when the locked row is tapped — that write must go through.
+    fun `without Pro the stored notification choice is kept`() = runTest(testDispatcher) {
+        // It comes back when Pro does.
         upgradeInfo.value = info(isPro = false, isSettled = true)
+        isNotificationsEnabled.value(true)
         val vm = createVM()
 
         vm.setNotificationsEnabled(false)
 
-        isNotificationsEnabled.value() shouldBe false
+        isNotificationsEnabled.value() shouldBe true
     }
 
     @Test
@@ -239,25 +250,6 @@ class WatcherSettingsViewModelTest : BaseTest() {
         isNotificationsEnabled.value() shouldBe true
         events.shouldBeEmpty()
     }
-
-    @Test
-    fun `a paying user tapping during the unsettled cold start gets the prompt after the gate resolves`() =
-        runTest(testDispatcher) {
-            upgradeInfo.value = info(isPro = false, isSettled = false)
-            every { notificationCapability.isRuntimePermissionDenied() } returns true
-            isNotificationsEnabled.value(false)
-            val vm = createVM()
-            val events = mutableListOf<WatcherSettingsViewModel.Event>()
-            backgroundScope.launch { vm.events.toList(events) }
-
-            vm.setNotificationsEnabled(true)
-            events.shouldBeEmpty()
-
-            upgradeInfo.value = info(isPro = true, isSettled = true)
-
-            isNotificationsEnabled.value() shouldBe true
-            events shouldBe listOf(WatcherSettingsViewModel.Event.RequestNotificationPermission)
-        }
 
     @Test
     fun `non-pro settings are writable without an entitlement`() = runTest(testDispatcher) {

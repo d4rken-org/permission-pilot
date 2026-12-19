@@ -58,10 +58,6 @@ class WatcherDashboardViewModelTest : BaseTest() {
     private val isWatcherEnabled = MutableStateFlow(false)
     private val isNotificationsEnabled = MutableStateFlow(true)
     private val isBatteryHintDismissed = MutableStateFlow(false)
-    /**
-     * Hot flow, never a finite `flowOf`: `isProForUi` waits for a settled emission, and a finished
-     * flow would push the tap gate onto its fail-open timeout path instead of the real decision.
-     */
     private val upgradeInfo = MutableStateFlow(info(isPro = true))
     private val watcherFilterOptions = MutableStateFlow(WatcherFilterOptions())
 
@@ -249,30 +245,29 @@ class WatcherDashboardViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `the unsettled cold start is not presented as hard-locked`() = runTest(testDispatcher) {
-        // The GPlay seed reports non-Pro even for paying users — truncating here would hide a
-        // paying user's reports while billing connects.
+    fun `an unsettled state the repo reports as not Pro is locked`() = runTest(testDispatcher) {
+        // Grace for an install with Pro history is already part of isPro.
         upgradeInfo.value = info(isPro = false, isSettled = false)
         every { changeDao.getAll() } returns flowOf(reports(7))
 
         val vm = createVM()
         val state = vm.state.first { it != null && it.totalReportCount == 7 }
 
-        state!!.isUpgradeLocked shouldBe false
-        state.reports.size shouldBe 7
-        state.lockedReportCount shouldBe 0
+        state!!.isUpgradeLocked shouldBe true
+        state.reports.size shouldBe 5
+        state.lockedReportCount shouldBe 2
     }
 
     @Test
-    fun `a settled error state is not presented as hard-locked`() = runTest(testDispatcher) {
+    fun `an error state the repo reports as not Pro is locked`() = runTest(testDispatcher) {
         upgradeInfo.value = info(isPro = false, isSettled = true, error = IllegalStateException("nope"))
         every { changeDao.getAll() } returns flowOf(reports(7))
 
         val vm = createVM()
         val state = vm.state.first { it != null && it.totalReportCount == 7 }
 
-        state!!.isUpgradeLocked shouldBe false
-        state.reports.size shouldBe 7
+        state!!.isUpgradeLocked shouldBe true
+        state.reports.size shouldBe 5
     }
 
     @Test
@@ -320,10 +315,8 @@ class WatcherDashboardViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `a paying user tapping during the unsettled cold start gets the prompt once the gate resolves`() =
+    fun `an unsettled state the repo reports as not Pro gets no permission prompt`() =
         runTest(testDispatcher) {
-            // No virtual time is advanced here: isProForUi must resolve off the settle signal, not
-            // off its fail-open timeout.
             upgradeInfo.value = info(isPro = false, isSettled = false)
             val vm = createVM()
             val events = mutableListOf<WatcherDashboardViewModel.Event>()
@@ -331,13 +324,10 @@ class WatcherDashboardViewModelTest : BaseTest() {
             runCurrent()
 
             vm.requestNotificationPermission()
-            runCurrent()
+            advanceUntilIdle()
+
             events.shouldBeEmpty()
-
-            upgradeInfo.value = info(isPro = true, isSettled = true)
-            runCurrent()
-
-            events shouldBe listOf(WatcherDashboardViewModel.Event.RequestNotificationPermission)
+            vm.navEvents.first().shouldBeInstanceOf<NavEvent.GoTo>().destination shouldBe Nav.Main.Upgrade()
         }
 
     @Test

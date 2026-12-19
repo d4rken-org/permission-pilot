@@ -6,14 +6,20 @@ import eu.darken.myperm.common.debug.logging.logTag
 import eu.darken.myperm.common.navigation.Nav
 import eu.darken.myperm.common.theming.ThemeColor
 import eu.darken.myperm.common.theming.ThemeMode
+import eu.darken.myperm.common.theming.ThemeState
 import eu.darken.myperm.common.theming.ThemeStyle
 import eu.darken.myperm.common.uix.ViewModel4
 import eu.darken.myperm.common.upgrade.UpgradeRepo
-import eu.darken.myperm.common.upgrade.isProForUi
+import eu.darken.myperm.common.upgrade.hasProAccess
 import eu.darken.myperm.settings.core.GeneralSettings
+import eu.darken.myperm.settings.core.effectiveIpcParallelisation
+import eu.darken.myperm.settings.core.effectiveTheme
+import eu.darken.myperm.settings.core.themeState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
@@ -25,21 +31,22 @@ class GeneralSettingsViewModel @Inject constructor(
     private val upgradeRepo: UpgradeRepo,
 ) : ViewModel4(dispatcherProvider) {
 
-    val themeMode: Flow<ThemeMode> = generalSettings.themeMode.flow
-    val themeStyle: Flow<ThemeStyle> = generalSettings.themeStyle.flow
-    val themeColor: Flow<ThemeColor> = generalSettings.themeColor.flow
-    /**
-     * True only when billing settled without an error and reports no entitlement — the presentation
-     * mirror of what [isProForUi] would deny. While billing is still connecting (GPlay cold-start
-     * seed) a paying user keeps the real controls instead of being shown the upgrade branch; the
-     * setters re-check via [isProForUi] before writing.
-     */
-    val isUpgradeLocked: StateFlow<Boolean> = upgradeRepo.upgradeInfo
-        .map { it.error == null && it.isSettled && !it.isPro }
-        .stateIn(vmScope, SharingStarted.Eagerly, false)
+    private val isPro: Flow<Boolean> = upgradeRepo.upgradeInfo.map { it.isPro }.distinctUntilChanged()
+
+    // Locked rows show what the app actually uses, not the stored choice.
+    private val theme: Flow<ThemeState> = combine(generalSettings.themeState, isPro) { stored, pro ->
+        effectiveTheme(stored, pro)
+    }
+    val themeMode: Flow<ThemeMode> = theme.map { it.mode }
+    val themeStyle: Flow<ThemeStyle> = theme.map { it.style }
+    val themeColor: Flow<ThemeColor> = theme.map { it.color }
+
+    val isUpgradeLocked: StateFlow<Boolean> = isPro
+        .map { !it }
+        .stateIn(vmScope, SharingStarted.Eagerly, true)
 
     fun setThemeMode(mode: ThemeMode) = launch {
-        if (!upgradeRepo.isProForUi()) {
+        if (!upgradeRepo.hasProAccess()) {
             navTo(Nav.Main.Upgrade())
             return@launch
         }
@@ -47,7 +54,7 @@ class GeneralSettingsViewModel @Inject constructor(
     }
 
     fun setThemeStyle(style: ThemeStyle) = launch {
-        if (!upgradeRepo.isProForUi()) {
+        if (!upgradeRepo.hasProAccess()) {
             navTo(Nav.Main.Upgrade())
             return@launch
         }
@@ -55,17 +62,19 @@ class GeneralSettingsViewModel @Inject constructor(
     }
 
     fun setThemeColor(color: ThemeColor) = launch {
-        if (!upgradeRepo.isProForUi()) {
+        if (!upgradeRepo.hasProAccess()) {
             navTo(Nav.Main.Upgrade())
             return@launch
         }
         generalSettings.themeColor.value(color)
     }
 
-    val ipcParallelisation: Flow<Int> = generalSettings.ipcParallelisation.flow
+    val ipcParallelisation: Flow<Int> = combine(generalSettings.ipcParallelisation.flow, isPro) { stored, pro ->
+        effectiveIpcParallelisation(stored, pro)
+    }
 
     fun setIpcParallelisation(value: Int) = launch {
-        if (!upgradeRepo.isProForUi()) {
+        if (!upgradeRepo.hasProAccess()) {
             navTo(Nav.Main.Upgrade())
             return@launch
         }

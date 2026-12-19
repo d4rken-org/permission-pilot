@@ -10,10 +10,10 @@ import eu.darken.myperm.common.navigation.Nav
 import eu.darken.myperm.common.navigation.NavigationDestination
 import eu.darken.myperm.common.room.dao.PermissionChangeDao
 import eu.darken.myperm.common.theming.ThemeState
-import eu.darken.myperm.settings.core.themeState
-import eu.darken.myperm.settings.core.themeStateBlocking
 import eu.darken.myperm.common.uix.ViewModel2
 import eu.darken.myperm.common.upgrade.UpgradeRepo
+import eu.darken.myperm.common.upgrade.hasProAccess
+import eu.darken.myperm.settings.core.AppTheme
 import eu.darken.myperm.settings.core.GeneralSettings
 import eu.darken.myperm.watcher.core.WatcherNotifications
 import kotlinx.coroutines.delay
@@ -35,17 +35,14 @@ class MainActivityVM @Inject constructor(
     @Suppress("UNUSED_PARAMETER") handle: SavedStateHandle,
     private val upgradeRepo: UpgradeRepo,
     private val generalSettings: GeneralSettings,
+    appTheme: AppTheme,
     changeDao: PermissionChangeDao,
 ) : ViewModel2(dispatcherProvider = dispatcherProvider) {
 
     private val _readyState = MutableStateFlow(false)
     val readyState: StateFlow<Boolean> = _readyState
 
-    val themeState: StateFlow<ThemeState> = generalSettings.themeState.stateIn(
-        vmScope,
-        SharingStarted.Eagerly,
-        generalSettings.themeStateBlocking,
-    )
+    val themeState: StateFlow<ThemeState> = appTheme.state
 
     val isOnboardingFinished: Boolean
         get() = generalSettings.isOnboardingFinished.valueBlocking
@@ -88,7 +85,12 @@ class MainActivityVM @Inject constructor(
             log(TAG) { "Deep-link to watcher report: $reportId" }
             launch {
                 deepLinkNav.emit(Nav.Tab.Watcher)
-                deepLinkNav.emit(Nav.Watcher.ReportDetail(reportId))
+                // Report details are Pro: a notification from before Pro ended must not open one.
+                if (upgradeRepo.hasProAccess()) {
+                    deepLinkNav.emit(Nav.Watcher.ReportDetail(reportId))
+                } else {
+                    deepLinkNav.emit(Nav.Main.Upgrade())
+                }
             }
         }
     }

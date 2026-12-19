@@ -38,10 +38,6 @@ class GeneralSettingsViewModelTest : BaseTest() {
     private val generalSettings: GeneralSettings = mockk()
     private val upgradeRepo: UpgradeRepo = mockk(relaxed = true)
 
-    /**
-     * Hot flow, never a finite `flowOf`: `isProForUi` waits for a settled emission, and a finished
-     * flow would push every gate onto its fail-open timeout path instead of the real decision.
-     */
     private val upgradeInfo = MutableStateFlow(info(isPro = false))
 
     @BeforeEach
@@ -76,19 +72,45 @@ class GeneralSettingsViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `the unsettled cold start is not presented as hard-locked`() = runTest(testDispatcher) {
-        // The GPlay seed reports non-Pro even for paying users — rendering the upgrade branch here
-        // would route them to upgrade without a setter ever running.
+    fun `an unsettled state the repo reports as not Pro is locked`() = runTest(testDispatcher) {
+        // Grace for an install with Pro history is already part of isPro.
         upgradeInfo.value = info(isPro = false, isSettled = false)
 
-        createVM().isUpgradeLocked.first() shouldBe false
+        createVM().isUpgradeLocked.first() shouldBe true
     }
 
     @Test
-    fun `a settled error state is not presented as hard-locked`() = runTest(testDispatcher) {
+    fun `an error state the repo reports as not Pro is locked`() = runTest(testDispatcher) {
         upgradeInfo.value = info(isPro = false, isSettled = true, error = IllegalStateException("nope"))
 
-        createVM().isUpgradeLocked.first() shouldBe false
+        createVM().isUpgradeLocked.first() shouldBe true
+    }
+
+    @Test
+    fun `locked rows show the defaults the app uses, not the stored Pro choices`() = runTest(testDispatcher) {
+        themeMode.value(ThemeMode.DARK)
+        themeColor.value(ThemeColor.AMBER)
+        ipcParallelisation.value(4)
+        upgradeInfo.value = info(isPro = false)
+        val vm = createVM()
+
+        vm.themeMode.first() shouldBe ThemeMode.SYSTEM
+        vm.themeColor.first() shouldBe ThemeColor.BLUE
+        vm.ipcParallelisation.first() shouldBe 0
+
+        upgradeInfo.value = info(isPro = true)
+
+        vm.themeMode.first() shouldBe ThemeMode.DARK
+        vm.themeColor.first() shouldBe ThemeColor.AMBER
+        vm.ipcParallelisation.first() shouldBe 4
+    }
+
+    @Test
+    fun `the IPC crash fallback stays in effect without Pro`() = runTest(testDispatcher) {
+        ipcParallelisation.value(1)
+        upgradeInfo.value = info(isPro = false)
+
+        createVM().ipcParallelisation.first() shouldBe 1
     }
 
     @Test
@@ -123,17 +145,15 @@ class GeneralSettingsViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `a paying user tapping during the unsettled cold start still gets the write`() = runTest(testDispatcher) {
-        // isProForUi waits for the first settled Info instead of denying off the seed.
+    fun `an unsettled state the repo reports as not Pro does not write`() = runTest(testDispatcher) {
         upgradeInfo.value = info(isPro = false, isSettled = false)
         val vm = createVM()
 
+        val navEvent = async { vm.navEvents.first() }
         vm.setThemeStyle(ThemeStyle.MATERIAL_YOU)
+
         themeStyle.value() shouldBe ThemeStyle.DEFAULT
-
-        upgradeInfo.value = info(isPro = true, isSettled = true)
-
-        themeStyle.value() shouldBe ThemeStyle.MATERIAL_YOU
+        navEvent.await().shouldBeInstanceOf<NavEvent.GoTo>().destination shouldBe Nav.Main.Upgrade()
     }
 
     @Test
