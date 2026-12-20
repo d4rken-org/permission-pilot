@@ -3,7 +3,6 @@ package eu.darken.myperm.settings.ui.general
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -11,12 +10,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.twotone.ColorLens
 import androidx.compose.material.icons.twotone.Contrast
 import androidx.compose.material.icons.twotone.DarkMode
-import androidx.compose.material.icons.twotone.Lock
 import androidx.compose.material.icons.twotone.Speed
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -28,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import eu.darken.myperm.R
 import eu.darken.myperm.common.compose.LabeledOption
@@ -40,7 +35,6 @@ import eu.darken.myperm.common.navigation.LocalNavigationController
 import eu.darken.myperm.common.navigation.NavigationEventHandler
 import eu.darken.myperm.common.settings.SettingsBaseItem
 import eu.darken.myperm.common.settings.SettingsCategoryHeader
-import eu.darken.myperm.common.settings.SettingsDivider
 import eu.darken.myperm.common.settings.ThemeColorSelectorDialog
 import eu.darken.myperm.common.theming.LocalIsDynamicColorActive
 import eu.darken.myperm.common.theming.ThemeColor
@@ -115,75 +109,44 @@ fun GeneralSettingsScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState()),
         ) {
-            SettingsCategoryHeader(
-                text = stringResource(R.string.settings_category_appearance_label),
-                action = if (isUpgradeLocked) {{
-                    FilledTonalButton(onClick = onUpgrade) {
-                        Icon(
-                            Icons.TwoTone.Lock,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.upgrade_required_subtitle),
-                            modifier = Modifier.padding(start = 6.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                }} else null,
-            )
+            SettingsCategoryHeader(text = stringResource(R.string.settings_category_appearance_label))
 
             SettingsBaseItem(
                 title = stringResource(R.string.ui_theme_mode_label),
-                subtitle = stringResource(themeMode.labelRes),
+                value = stringResource(themeMode.labelRes),
                 icon = Icons.TwoTone.DarkMode,
-                enabled = !isUpgradeLocked,
-                onClick = { openDialog = SettingsDialog.THEME_MODE },
+                requiresUpgrade = isUpgradeLocked,
+                onClick = if (isUpgradeLocked) onUpgrade else {
+                    { openDialog = SettingsDialog.THEME_MODE }
+                },
             )
-            SettingsDivider()
             SettingsBaseItem(
                 title = stringResource(R.string.ui_theme_style_label),
-                subtitle = stringResource(themeStyle.labelRes),
+                value = stringResource(themeStyle.labelRes),
                 icon = Icons.TwoTone.Contrast,
-                enabled = !isUpgradeLocked,
-                onClick = { openDialog = SettingsDialog.THEME_STYLE },
+                requiresUpgrade = isUpgradeLocked,
+                onClick = if (isUpgradeLocked) onUpgrade else {
+                    { openDialog = SettingsDialog.THEME_STYLE }
+                },
             )
-            SettingsDivider()
-
-            val colorEnabled = !isUpgradeLocked && !isDynamicColorActive
             SettingsBaseItem(
                 title = stringResource(R.string.ui_theme_color_label),
-                subtitle = if (!isDynamicColorActive) {
-                    stringResource(themeColor.labelRes)
-                } else {
-                    stringResource(R.string.ui_theme_color_disabled_subtitle)
-                },
+                // Wallpaper colors replace the chosen one, so it isn't shown as the value.
+                value = if (isDynamicColorActive && !isUpgradeLocked) null else stringResource(themeColor.labelRes),
                 icon = Icons.TwoTone.ColorLens,
-                enabled = colorEnabled,
-                onClick = { openDialog = SettingsDialog.THEME_COLOR },
+                enabled = isUpgradeLocked || !isDynamicColorActive,
+                disabledReason = stringResource(R.string.ui_theme_color_disabled_subtitle),
+                requiresUpgrade = isUpgradeLocked,
+                onClick = if (isUpgradeLocked) onUpgrade else {
+                    { openDialog = SettingsDialog.THEME_COLOR }
+                },
             )
 
-            SettingsCategoryHeader(
-                text = stringResource(R.string.settings_category_advanced_label),
-                action = if (isUpgradeLocked) {{
-                    FilledTonalButton(onClick = onUpgrade) {
-                        Icon(
-                            Icons.TwoTone.Lock,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.upgrade_required_subtitle),
-                            modifier = Modifier.padding(start = 6.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                }} else null,
-            )
+            SettingsCategoryHeader(text = stringResource(R.string.settings_category_advanced_label))
 
             SettingsBaseItem(
                 title = stringResource(R.string.general_settings_scan_speed_label),
-                subtitle = when (ipcParallelisation) {
+                value = when (ipcParallelisation) {
                     1 -> stringResource(R.string.general_settings_scan_speed_1)
                     2 -> stringResource(R.string.general_settings_scan_speed_2)
                     3 -> stringResource(R.string.general_settings_scan_speed_3)
@@ -191,8 +154,10 @@ fun GeneralSettingsScreen(
                     else -> stringResource(R.string.general_settings_scan_speed_auto)
                 },
                 icon = Icons.TwoTone.Speed,
-                enabled = !isUpgradeLocked,
-                onClick = { openDialog = SettingsDialog.SCAN_SPEED },
+                requiresUpgrade = isUpgradeLocked,
+                onClick = if (isUpgradeLocked) onUpgrade else {
+                    { openDialog = SettingsDialog.SCAN_SPEED }
+                },
             )
         }
     }
@@ -254,4 +219,10 @@ fun GeneralSettingsScreen(
 @Composable
 private fun GeneralSettingsScreenPreview() = PreviewWrapper {
     GeneralSettingsScreen(onBack = {})
+}
+
+@Preview2
+@Composable
+private fun GeneralSettingsScreenLockedPreview() = PreviewWrapper {
+    GeneralSettingsScreen(onBack = {}, isUpgradeLocked = true)
 }

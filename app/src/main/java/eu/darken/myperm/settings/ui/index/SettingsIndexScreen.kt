@@ -31,7 +31,6 @@ import eu.darken.myperm.common.navigation.LocalNavigationController
 import eu.darken.myperm.common.navigation.Nav
 import eu.darken.myperm.common.settings.SettingsBaseItem
 import eu.darken.myperm.common.settings.SettingsCategoryHeader
-import eu.darken.myperm.common.settings.SettingsDivider
 import eu.darken.myperm.common.upgrade.ui.brandTitleText
 
 @Composable
@@ -87,7 +86,6 @@ fun SettingsIndexScreen(
                 icon = Icons.TwoTone.ColorLens,
                 onClick = onGeneralSettings,
             )
-            SettingsDivider()
             SettingsBaseItem(
                 title = stringResource(R.string.watcher_settings_label),
                 subtitle = stringResource(R.string.watcher_settings_desc),
@@ -105,28 +103,24 @@ fun SettingsIndexScreen(
                 icon = Icons.TwoTone.Stars,
                 onClick = onUpgradeStatus,
             )
-            SettingsDivider()
             SettingsBaseItem(
                 title = stringResource(R.string.settings_support_label),
                 subtitle = "\u00AF\\_(ツ)_/\u00AF",
                 icon = Icons.AutoMirrored.TwoTone.HelpOutline,
                 onClick = onSupport,
             )
-            SettingsDivider()
             SettingsBaseItem(
                 title = stringResource(R.string.changelog_label),
                 subtitle = versionSubtitle,
                 icon = Icons.TwoTone.FormatListNumbered,
                 onClick = onChangelog,
             )
-            SettingsDivider()
             SettingsBaseItem(
                 title = stringResource(R.string.settings_acknowledgements_label),
                 subtitle = stringResource(R.string.general_thank_you_label),
                 icon = Icons.TwoTone.Favorite,
                 onClick = onAcknowledgements,
             )
-            SettingsDivider()
             SettingsBaseItem(
                 title = stringResource(R.string.settings_privacy_policy_label),
                 subtitle = stringResource(R.string.settings_privacy_policy_desc),

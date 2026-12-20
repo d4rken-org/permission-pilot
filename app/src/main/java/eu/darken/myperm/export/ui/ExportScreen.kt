@@ -71,6 +71,7 @@ import eu.darken.myperm.common.compose.PreviewWrapper
 import eu.darken.myperm.common.error.ErrorEventHandler
 import eu.darken.myperm.common.navigation.Nav
 import eu.darken.myperm.common.navigation.NavigationEventHandler
+import eu.darken.myperm.common.settings.UpgradeBadge
 import eu.darken.myperm.export.core.AppExportConfig
 import eu.darken.myperm.export.core.AppExportConfig.PermissionDetailLevel
 import eu.darken.myperm.export.core.ExportFormat
@@ -266,7 +267,7 @@ private fun ExportConfigContent(
                         },
                         label = { Text(stringResource(format.labelRes)) },
                         trailingIcon = if (isLocked) {
-                            { Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                            { UpgradeBadge() }
                         } else null,
                     )
                 }

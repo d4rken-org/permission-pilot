@@ -62,7 +62,6 @@ import eu.darken.myperm.common.error.ErrorEventHandler
 import eu.darken.myperm.common.navigation.NavigationEventHandler
 import eu.darken.myperm.common.settings.SettingsBaseItem
 import eu.darken.myperm.common.settings.SettingsCategoryHeader
-import eu.darken.myperm.common.settings.SettingsDivider
 
 @Composable
 fun SupportScreenHost(vm: SupportViewModel = hiltViewModel()) {
@@ -250,7 +249,6 @@ fun SupportScreen(
                     onClick = onFaq,
                 )
             }
-            item { SettingsDivider() }
             item {
                 SettingsBaseItem(
                     title = stringResource(R.string.issue_tracker_label),
@@ -259,7 +257,6 @@ fun SupportScreen(
                     onClick = onIssueTracker,
                 )
             }
-            item { SettingsDivider() }
             item {
                 SettingsBaseItem(
                     title = stringResource(R.string.discord_label),
@@ -268,7 +265,6 @@ fun SupportScreen(
                     onClick = onDiscord,
                 )
             }
-            item { SettingsDivider() }
             item {
                 SettingsBaseItem(
                     title = stringResource(R.string.support_contact_label),
@@ -299,8 +295,6 @@ fun SupportScreen(
             }
 
             if (state.hasAnySessions) {
-                item { SettingsDivider() }
-
                 item {
                     val logSizeFormatted = Formatter.formatShortFileSize(context, state.logFolderSize)
                     val sessionCount = state.logSessionCount
