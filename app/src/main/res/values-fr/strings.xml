@@ -389,7 +389,7 @@
     <string name="support_debuglog_recording">Enregistrement…</string>
     <string name="support_debuglog_stop_label">Arrêter l’enregistrement</string>
     <string name="support_contact_label">Contacter le développeur</string>
-    <string name="support_contact_desc">Remplissez un formulaire pour envoyer un courriel au développeur.</string>
+    <string name="support_contact_desc">Remplir un formulaire pour envoyer un courriel au développeur.</string>
     <string name="support_debuglog_clear_action">Supprimer les journaux de débogage enregistrés</string>
     <string name="debug_debuglog_short_recording_title">L’enregistrement est trop court</string>
     <string name="debug_debuglog_short_recording_message">Le problème doit être enregistré dans le journal de débogage au moment où il se produit. Démarrez l’enregistrement, reproduisez le problème, puis arrêtez l’enregistrement.</string>
@@ -399,7 +399,7 @@
         <item quantity="one">%1$d journal de débogage (%2$s)</item>
         <item quantity="other">%1$d journaux de débogage (%2$s)</item>
     </plurals>
-    <string name="support_debuglog_clear_title">Effacer les journaux de débogage ?</string>
+    <string name="support_debuglog_clear_title">Supprimer les journaux de débogage ?</string>
     <string name="support_debuglog_clear_message">Cela supprimera tous les fichiers journaux de débogage stockés.</string>
     <string name="support_debuglog_sessions_title">Journaux de débogage</string>
     <string name="support_debuglog_session_delete_title">Supprimer le journal de débogage ?</string>
@@ -422,7 +422,7 @@
     <string name="contact_category_feature_label">Demande de fonction</string>
     <string name="contact_category_bug_label">Signalement de bogue</string>
     <string name="contact_description_label">Description</string>
-    <string name="contact_description_hint_question">Décrivez précisément votre question (au moins 20 mots).</string>
+    <string name="contact_description_hint_question">Décrivez votre question de manière précise et détaillée (au moins 20 mots).</string>
     <string name="contact_description_hint_feature">Décrivez précisément la fonction que vous souhaitez voir ajoutée (au moins 20 mots).</string>
     <string name="contact_description_hint_bug">Décrivez précisément ce qui s’est passé et comment reproduire le problème (au moins 20 mots).</string>
     <string name="contact_expected_behavior_label">Comportement attendu</string>
@@ -431,16 +431,16 @@
         <item quantity="one">%1$d / %2$d mot</item>
         <item quantity="other">%1$d / %2$d mots</item>
     </plurals>
-    <string name="contact_send_action">Ouvrir l’appli de messagerie</string>
+    <string name="contact_send_action">Ouvrir l’appli de courriel</string>
     <string name="contact_debuglog_picker_label">Journal de débogage</string>
-    <string name="contact_debuglog_picker_hint">Joindre un journal de débogage existant ou en enregistrer un nouveau.</string>
+    <string name="contact_debuglog_picker_hint">Joignez un journal de débogage existant ou enregistrez-en un nouveau.</string>
     <string name="contact_debuglog_empty">Aucun journal de débogage n’a été trouvé. Enregistrez-en d’abord un.</string>
     <string name="contact_debuglog_record_action">Enregistrer un journal de débogage</string>
     <string name="contact_debuglog_stop_action">Arrêter l’enregistrement</string>
     <string name="contact_debuglog_delete_title">Supprimer le journal de débogage ?</string>
     <string name="contact_debuglog_delete_message">Ce journal de débogage sera irrémédiablement supprimé.</string>
     <string name="contact_debuglog_zip_error">Échec de la compression du journal de débogage</string>
-    <string name="contact_no_email_app">Aucune appli de messagerie n’a été trouvée sur cet appareil.</string>
+    <string name="contact_no_email_app">Aucune appli de courriel n’a été trouvée sur cet appareil.</string>
     <string name="contact_welcome_message">Je lis chaque message moi-même et fais de mon mieux pour y répondre. Comme j’assure seul le développement, la correction des bogues et l’assistance, cela peut prendre un peu de temps. Merci de votre patience.</string>
     <string name="contact_footer_message">Votre message sera envoyé par courriel. Les renseignements sur l’appareil et sa configuration y seront joints automatiquement. Vous pouvez aussi joindre des captures d’écran ou une vidéo. Écrivez en anglais si possible.</string>
     <string name="debug_debuglog_screen_title">Journal de débogage</string>
@@ -450,8 +450,8 @@
     <string name="debug_debuglog_screen_log_files_label">Fichiers journaux</string>
     <string name="debug_debuglog_screen_discard_action">Supprimer</string>
     <plurals name="debug_debuglog_screen_log_files_ready">
-        <item quantity="one">Fichiers prêts : %1$d (%2$s)</item>
-        <item quantity="other">Fichiers prêts : %1$d (%2$s)</item>
+        <item quantity="one">%1$d fichier prêt (%2$s)</item>
+        <item quantity="other">%1$d fichiers prêts (%2$s)</item>
     </plurals>
     <string name="debug_debuglog_screen_zip_size">ZIP : %s</string>
     <string name="debug_debuglog_screen_zip_pending">ZIP : …</string>
@@ -480,7 +480,7 @@
     <string name="ui_theme_color_green_label">Vert</string>
     <string name="ui_theme_color_amber_label">Ambre</string>
     <string name="ui_theme_color_disabled_subtitle">Utilise les couleurs du fond d’écran</string>
-    <string name="upgrade_required_subtitle">Surclassez l’appli pour y accéder</string>
+    <string name="upgrade_required_subtitle">Surclasser l’appli pour y accéder</string>
     <string name="settings_category_appearance_label">Apparence</string>
     <string name="upgrade_benefit_themes">Personnalisation du thème</string>
     <string name="upgrade_benefit_filtering">Filtrage avancé</string>
@@ -490,7 +490,7 @@
     <string name="upgrade_benefit_manifest_viewer">Parcourir les manifestes bruts des applis</string>
     <string name="general_navigate_up_action">Retour</string>
     <string name="general_progress_loading">Chargement…</string>
-    <string name="general_upgrade_action">Surclassez l’appli</string>
+    <string name="general_upgrade_action">Surclasser l’appli</string>
     <string name="general_copy_action">Copier</string>
     <string name="general_copied_to_clipboard_msg">La valeur a été copiée dans le presse-papiers.</string>
     <string name="general_view_details_for_x_action">Afficher les détails de %1$s</string>
@@ -604,10 +604,10 @@
     <string name="snapshot_sync_channel_name">Synchronisation des instantanés</string>
     <string name="snapshot_sync_channel_description">Synchronisation des données des applis en arrière-plan</string>
     <string name="snapshot_sync_notification_title">Synchro des données des applis…</string>
-    <string name="general_select_all_action">Tout sélectionner</string>
+    <string name="general_select_all_action">Tout choisir</string>
     <plurals name="general_x_selected_label">
-        <item quantity="one">Sélection : %d</item>
-        <item quantity="other">Sélection : %d</item>
+        <item quantity="one">%d élément choisi</item>
+        <item quantity="other">%d éléments choisis</item>
     </plurals>
     <string name="export_app_info_action">Exporter les renseignements sur l’appli</string>
     <string name="export_permission_info_action">Exporter les renseignements sur l’autorisation</string>
@@ -650,8 +650,8 @@
         <item quantity="one">La version gratuite est limitée à %d élément et au format Markdown. Surclassez l’appli pour exporter sans limite et dans tous les formats.</item>
         <item quantity="other">La version gratuite est limitée à %d éléments et au format Markdown. Surclassez l’appli pour exporter sans limite et dans tous les formats.</item>
     </plurals>
-    <string name="export_upgrade_action">Surclassez l’appli</string>
-    <string name="review_app_body">Voulez-vous laisser une évaluation de Permission Pilot ? ❤️</string>
+    <string name="export_upgrade_action">Surclasser l’appli</string>
+    <string name="review_app_body">Voulez-vous donner votre avis sur Permission Pilot ? ❤️</string>
     <string name="review_app_review_action">Évaluer</string>
     <string name="review_app_dismiss_action">Plus tard, peut-être</string>
 </resources>
