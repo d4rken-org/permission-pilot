@@ -32,7 +32,7 @@ import eu.darken.myperm.common.hasApiLevel
 import eu.darken.myperm.common.navigation.Nav
 import eu.darken.myperm.common.uix.ViewModel4
 import eu.darken.myperm.common.upgrade.UpgradeRepo
-import eu.darken.myperm.common.upgrade.isProForUi
+import eu.darken.myperm.common.upgrade.hasProAccess
 import eu.darken.myperm.permissions.core.Permission
 import eu.darken.myperm.permissions.core.PermissionRepo
 import eu.darken.myperm.permissions.core.container.BasePermission
@@ -354,9 +354,7 @@ class AppDetailsViewModel @Inject constructor(
             is ManifestCardState.Loaded -> launch {
                 val current = manifestCardState.value as? ManifestCardState.Loaded ?: return@launch
                 if (!current.canViewManifest) return@launch
-                // Interactive gate: waits out the cold-start handshake instead of bouncing a paying
-                // user to the upgrade screen, and resolves immediately for a settled free user.
-                if (!upgradeRepo.isProForUi()) {
+                if (!upgradeRepo.hasProAccess()) {
                     log(TAG) { "Not pro, navigating to upgrade instead of manifest viewer" }
                     navTo(Nav.Main.Upgrade())
                     return@launch

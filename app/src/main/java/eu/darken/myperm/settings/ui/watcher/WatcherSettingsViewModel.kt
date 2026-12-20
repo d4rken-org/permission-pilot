@@ -9,14 +9,19 @@ import eu.darken.myperm.common.navigation.Nav
 import eu.darken.myperm.common.room.dao.PermissionChangeDao
 import eu.darken.myperm.common.uix.ViewModel4
 import eu.darken.myperm.common.upgrade.UpgradeRepo
-import eu.darken.myperm.common.upgrade.isProForUi
+import eu.darken.myperm.common.upgrade.hasProAccess
 import eu.darken.myperm.settings.core.GeneralSettings
+import eu.darken.myperm.settings.core.effectiveNotifyOnlyOnGained
+import eu.darken.myperm.settings.core.effectiveWatcherNotifications
+import eu.darken.myperm.settings.core.effectiveWatcherScope
 import eu.darken.myperm.watcher.core.WatcherNotificationCapability
 import eu.darken.myperm.watcher.core.WatcherScope
 import eu.darken.myperm.watcher.core.WatcherWorkScheduler
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.util.concurrent.TimeUnit
@@ -32,16 +37,11 @@ class WatcherSettingsViewModel @Inject constructor(
     private val notificationCapability: WatcherNotificationCapability,
 ) : ViewModel4(dispatcherProvider) {
 
-    /**
-     * True only when billing settled without an error and reports no entitlement — the presentation
-     * mirror of what [isProForUi] would deny. While billing is still connecting (GPlay cold-start
-     * seed) a paying user keeps the real controls instead of being shown the upgrade branch (which
-     * would also force their notification preference off); the setters re-check via [isProForUi]
-     * before writing.
-     */
-    val isUpgradeLocked: StateFlow<Boolean> = upgradeRepo.upgradeInfo
-        .map { it.error == null && it.isSettled && !it.isPro }
-        .stateIn(vmScope, SharingStarted.Eagerly, false)
+    private val isPro: Flow<Boolean> = upgradeRepo.upgradeInfo.map { it.isPro }.distinctUntilChanged()
+
+    val isUpgradeLocked: StateFlow<Boolean> = isPro
+        .map { !it }
+        .stateIn(vmScope, SharingStarted.Eagerly, true)
 
     val events = SingleEventFlow<Event>()
 
@@ -55,9 +55,19 @@ class WatcherSettingsViewModel @Inject constructor(
     }
 
     val isWatcherEnabled: Flow<Boolean> = generalSettings.isWatcherEnabled.flow
-    val watcherScope: Flow<WatcherScope> = generalSettings.watcherScope.flow
-    val isNotificationsEnabled: Flow<Boolean> = generalSettings.isWatcherNotificationsEnabled.flow
-    val isNotifyOnlyOnGained: Flow<Boolean> = generalSettings.isWatcherNotifyOnlyOnGained.flow
+
+    // Locked rows show what the watcher actually does, not the stored choice.
+    val watcherScope: Flow<WatcherScope> = combine(generalSettings.watcherScope.flow, isPro) { stored, pro ->
+        effectiveWatcherScope(stored, pro)
+    }
+    val isNotificationsEnabled: Flow<Boolean> =
+        combine(generalSettings.isWatcherNotificationsEnabled.flow, isPro) { stored, pro ->
+            effectiveWatcherNotifications(stored, pro)
+        }
+    val isNotifyOnlyOnGained: Flow<Boolean> =
+        combine(generalSettings.isWatcherNotifyOnlyOnGained.flow, isPro) { stored, pro ->
+            effectiveNotifyOnlyOnGained(stored, pro)
+        }
     val retentionDays: Flow<Int> = generalSettings.watcherRetentionDays.flow
     val pollingIntervalHours: Flow<Int> = generalSettings.watcherPollingIntervalHours.flow
     val isBatteryHintDismissed: Flow<Boolean> = generalSettings.isWatcherBatteryHintDismissed.flow
@@ -74,7 +84,7 @@ class WatcherSettingsViewModel @Inject constructor(
     }
 
     fun setWatcherScope(scope: WatcherScope) = launch {
-        if (!upgradeRepo.isProForUi()) {
+        if (!upgradeRepo.hasProAccess()) {
             navTo(Nav.Main.Upgrade())
             return@launch
         }
@@ -82,9 +92,8 @@ class WatcherSettingsViewModel @Inject constructor(
     }
 
     fun setNotificationsEnabled(enabled: Boolean) = launch {
-        // Turning notifications OFF is a safe revocation: it never needs an entitlement, and the
-        // free path deliberately writes `false` when the locked row is tapped.
-        if (enabled && !upgradeRepo.isProForUi()) {
+        // Without Pro the stored choice stays as it is, in both directions.
+        if (!upgradeRepo.hasProAccess()) {
             navTo(Nav.Main.Upgrade())
             return@launch
         }
@@ -98,7 +107,7 @@ class WatcherSettingsViewModel @Inject constructor(
     }
 
     fun setNotifyOnlyOnGained(enabled: Boolean) = launch {
-        if (!upgradeRepo.isProForUi()) {
+        if (!upgradeRepo.hasProAccess()) {
             navTo(Nav.Main.Upgrade())
             return@launch
         }

@@ -8,14 +8,17 @@ import eu.darken.myperm.common.navigation.NavEvent
 import eu.darken.myperm.common.room.dao.PermissionChangeDao
 import eu.darken.myperm.common.room.dao.SnapshotPkgDao
 import eu.darken.myperm.common.room.entity.PermissionChangeEntity
+import eu.darken.myperm.common.upgrade.UpgradeRepo
 import eu.darken.myperm.watcher.core.PermissionDiff
 import eu.darken.myperm.watcher.core.WatcherEventType
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -36,6 +39,8 @@ class ReportDetailViewModelTest : BaseTest() {
     private val snapshotPkgDao: SnapshotPkgDao = mockk(relaxed = true)
     private val context: Context = mockk(relaxed = true)
     private val json: Json = Json { ignoreUnknownKeys = true }
+    private val upgradeInfo = MutableStateFlow(info(isPro = true))
+    private val upgradeRepo: UpgradeRepo = mockk { every { upgradeInfo } returns this@ReportDetailViewModelTest.upgradeInfo }
 
     private val locationId = "android.permission.ACCESS_FINE_LOCATION"
 
@@ -69,7 +74,38 @@ class ReportDetailViewModelTest : BaseTest() {
         snapshotPkgDao = snapshotPkgDao,
         context = context,
         json = json,
+        upgradeRepo = upgradeRepo,
     )
+
+    private fun info(isPro: Boolean, isSettled: Boolean = true): UpgradeRepo.Info = mockk {
+        every { this@mockk.isPro } returns isPro
+        every { this@mockk.isSettled } returns isSettled
+    }
+
+    private val upgradeInstead = NavEvent.GoTo(
+        destination = Nav.Main.Upgrade(),
+        popUpTo = Nav.Watcher.ReportDetail(REPORT_ID),
+        inclusive = true,
+    )
+
+    @Test
+    fun `without Pro the report is not loaded and the upgrade screen replaces it`() = runTest(testDispatcher) {
+        upgradeInfo.value = info(isPro = false)
+        val vm = createVM()
+
+        vm.navEvents.first() shouldBe upgradeInstead
+        coVerify(exactly = 0) { changeDao.getById(any()) }
+    }
+
+    @Test
+    fun `an open report is replaced once Pro ends`() = runTest(testDispatcher) {
+        val vm = createVM()
+        vm.state.first { !it.isLoading }
+
+        upgradeInfo.value = info(isPro = false)
+
+        vm.navEvents.first() shouldBe upgradeInstead
+    }
 
     @Test
     fun `viewing a permission carries the enriched label`() = runTest(testDispatcher) {

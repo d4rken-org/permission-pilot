@@ -21,9 +21,16 @@ import eu.darken.myperm.apps.core.tryCreateUserHandle
 import eu.darken.myperm.common.debug.logging.Logging.Priority.WARN
 import eu.darken.myperm.common.debug.logging.log
 import eu.darken.myperm.common.debug.logging.logTag
+import eu.darken.myperm.common.upgrade.UpgradeRepo
+import eu.darken.myperm.common.upgrade.hasProAccess
 import eu.darken.myperm.permissions.core.Permission
 import eu.darken.myperm.settings.core.GeneralSettings
+import eu.darken.myperm.settings.core.IPC_PARALLELISATION_AUTO
+import eu.darken.myperm.settings.core.IPC_PARALLELISATION_SAFE
+import eu.darken.myperm.settings.core.effectiveIpcParallelisation
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,25 +39,38 @@ import javax.inject.Singleton
 class IPCFunnel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val generalSettings: GeneralSettings,
+    private val upgradeRepo: UpgradeRepo,
 ) {
 
-    private val execLock by lazy {
-        val parallel = generalSettings.ipcParallelisation.valueBlocking
-        Semaphore(
-            when {
-                parallel != 0 -> {
-                    log(TAG, WARN) { "AUTO disabled, using $parallel" }
-                    parallel
-                }
+    @Volatile private var execLock: Semaphore? = null
+    private val execLockInit = Mutex()
 
-                hasApiLevel(31) -> 3
-                hasApiLevel(29) -> 2
-                else -> 1
-            }.also { log(TAG) { "IPCFunnel init with parallelization set to $it" } }
-        )
+    // Created on first use, not at injection: the scan speed is a Pro setting, and the Pro answer
+    // needs a suspending read.
+    private suspend fun execLock(): Semaphore = execLock ?: execLockInit.withLock {
+        execLock ?: run {
+            val stored = generalSettings.ipcParallelisation.value()
+            // AUTO and SAFE don't depend on Pro: skip the wait for an answer on the first IPC call.
+            val parallel = when (stored) {
+                IPC_PARALLELISATION_AUTO, IPC_PARALLELISATION_SAFE -> stored
+                else -> effectiveIpcParallelisation(stored, upgradeRepo.hasProAccess())
+            }
+            Semaphore(
+                when {
+                    parallel != 0 -> {
+                        log(TAG, WARN) { "AUTO disabled, using $parallel" }
+                        parallel
+                    }
+
+                    hasApiLevel(31) -> 3
+                    hasApiLevel(29) -> 2
+                    else -> 1
+                }.also { log(TAG) { "IPCFunnel init with parallelization set to $it" } }
+            ).also { execLock = it }
+        }
     }
 
-    suspend fun <R> execute(block: suspend IPCFunnel.() -> R): R = execLock.withPermit { block(this) }
+    suspend fun <R> execute(block: suspend IPCFunnel.() -> R): R = execLock().withPermit { block(this) }
 
     val packageManager by lazy { PackageManager2(this) }
 

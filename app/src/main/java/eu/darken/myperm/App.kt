@@ -18,6 +18,8 @@ import eu.darken.myperm.common.debug.logging.logTag
 import eu.darken.myperm.common.debug.recording.core.RecorderModule
 import eu.darken.myperm.common.error.causes
 import eu.darken.myperm.settings.core.GeneralSettings
+import eu.darken.myperm.settings.core.IPC_PARALLELISATION_AUTO
+import eu.darken.myperm.settings.core.IPC_PARALLELISATION_SAFE
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -67,9 +69,9 @@ open class App : Application(), Configuration.Provider {
 
             if (isIpcIssue) {
                 log(TAG, WARN) { "Crashing due to IPC buffer overflow!" }
-                if (generalSettings.ipcParallelisation.valueBlocking == 0) {
+                if (generalSettings.ipcParallelisation.valueBlocking == IPC_PARALLELISATION_AUTO) {
                     log(TAG, WARN) { "Reducing `ipcParallelisation` from AUTO (0) to 1" }
-                    generalSettings.ipcParallelisation.valueBlocking = 1
+                    generalSettings.ipcParallelisation.valueBlocking = IPC_PARALLELISATION_SAFE
                 }
             }
             defaultHandler?.uncaughtException(thread, throwable)
