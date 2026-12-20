@@ -1,6 +1,7 @@
 package eu.darken.myperm.common.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.automirrored.twotone.VolumeUp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -37,17 +39,22 @@ fun SettingsSliderItem(
     valueLabel: ((Float) -> String)? = null,
     valueText: String? = null,
 ) {
+    // One focus stop: the header and the value label are only drawn, the slider speaks for the row.
+    val label = listOfNotNull(title, subtitle, disabledReason?.takeIf { !enabled }).joinToString(", ")
+    val state = valueText ?: valueLabel?.invoke(value)
     Column(modifier = modifier.fillMaxWidth()) {
-        SettingsBaseItem(
-            icon = icon,
-            title = title,
-            subtitle = subtitle,
-            disabledReason = disabledReason,
-            value = valueText,
-            showValueArrow = false,
-            onClick = null,
-            enabled = enabled,
-        )
+        Box(modifier = Modifier.clearAndSetSemantics {}) {
+            SettingsBaseItem(
+                icon = icon,
+                title = title,
+                subtitle = subtitle,
+                disabledReason = disabledReason,
+                value = valueText,
+                showValueArrow = false,
+                onClick = null,
+                enabled = enabled,
+            )
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -66,8 +73,8 @@ fun SettingsSliderItem(
                 modifier = Modifier
                     .weight(1f)
                     .semantics {
-                        contentDescription = title
-                        if (valueText != null) stateDescription = valueText
+                        contentDescription = label
+                        if (state != null) stateDescription = state
                     },
             )
             if (valueLabel != null) {
@@ -75,7 +82,9 @@ fun SettingsSliderItem(
                     text = valueLabel(value),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 0.6f else 0.38f),
-                    modifier = Modifier.width(42.dp),
+                    modifier = Modifier
+                        .width(42.dp)
+                        .clearAndSetSemantics {},
                 )
             }
         }
