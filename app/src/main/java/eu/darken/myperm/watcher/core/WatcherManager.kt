@@ -6,6 +6,7 @@ import eu.darken.myperm.common.debug.logging.Logging.Priority.WARN
 import eu.darken.myperm.common.debug.logging.asLog
 import eu.darken.myperm.common.debug.logging.log
 import eu.darken.myperm.common.debug.logging.logTag
+import eu.darken.myperm.common.room.dao.PermissionChangeDao
 import eu.darken.myperm.common.room.entity.TriggerReason
 import eu.darken.myperm.settings.core.GeneralSettings
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -26,6 +28,7 @@ class WatcherManager @Inject constructor(
     private val watcherDiffRunner: WatcherDiffRunner,
     private val generalSettings: GeneralSettings,
     private val watcherWorkScheduler: WatcherWorkScheduler,
+    private val changeDao: PermissionChangeDao,
 ) {
 
     init {
@@ -55,6 +58,7 @@ class WatcherManager @Inject constructor(
             appRepo.scanAndSave(reason)
             _phase.value = Phase.CHECKING_CHANGES
             watcherDiffRunner.processNewSnapshots()
+            pruneExpiredReports()
             val anchorId = generalSettings.lastDiffedSnapshotId.value()
             if (anchorId != null) appRepo.pruneSnapshotsBefore(anchorId)
         } finally {
@@ -66,10 +70,16 @@ class WatcherManager @Inject constructor(
         log(TAG) { "processChanges()" }
         try {
             _phase.value = Phase.CHECKING_CHANGES
-            watcherDiffRunner.processNewSnapshots()
+            watcherDiffRunner.processNewSnapshots().also { pruneExpiredReports() }
         } finally {
             _phase.value = null
         }
+    }
+
+    private suspend fun pruneExpiredReports() {
+        val retentionDays = generalSettings.watcherRetentionDays.value()
+        val cutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(retentionDays.toLong())
+        changeDao.deleteOlderThan(cutoff)
     }
 
     companion object {
